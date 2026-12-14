@@ -1,3 +1,4 @@
+use crate::api::{self, CustomerRow, ProfileRow};
 use crate::prelude::*;
 
 /// Trang tổng quan admin.
@@ -182,16 +183,8 @@ pub fn Staff() -> Element {
         if n.is_empty() || !(m.contains('@') && m.contains('.')) || dup {
             return;
         }
-        let mut db = app.db;
-        {
-            let mut w = db.write();
-            let id = w.next_id();
-            w.users.push(User { id, name: n.clone(), email: m, role: Role::Staff, active: true });
-        }
-        new_name.set(String::new());
-        new_email.set(String::new());
-        tried.set(false);
-        app.notify(app.tf("acc_made", &[("n", n)]));
+        // Tạo tài khoản cần chìa khóa quản trị, chỉ được nằm trên máy chủ (Edge Function, bước 5 của plan.md).
+        app.notify(app.t("acc_need_server"));
     };
 
     rsx! {
@@ -243,11 +236,22 @@ pub fn Staff() -> Element {
                                         button {
                                             class: "btn btn-sm",
                                             onclick: move |_| {
-                                                let mut db = app.db;
-                                                let mut w = db.write();
-                                                if let Some(x) = w.users.iter_mut().find(|x| x.id == u.id) {
-                                                    x.active = !x.active;
-                                                }
+                                                let uid = u.id;
+                                                let active = !u.active;
+                                                spawn(async move {
+                                                    let body = serde_json::json!({ "active": active });
+                                                    match api::update::<_, ProfileRow>("profiles", &format!("id=eq.{uid}"), &body).await {
+                                                        Ok(rows) if !rows.is_empty() => {
+                                                            let mut db = app.db;
+                                                            let mut w = db.write();
+                                                            if let Some(x) = w.users.iter_mut().find(|x| x.id == uid) {
+                                                                x.active = active;
+                                                            }
+                                                        }
+                                                        Ok(_) => app.notify(app.t("err_save")),
+                                                        Err(e) => app.api_error(&e),
+                                                    }
+                                                });
                                             },
                                             {app.t(if u.active { "lock" } else { "unlock" })}
                                         }
@@ -510,18 +514,28 @@ pub fn Transfer() -> Element {
                     onclick: move |_| {
                         let Some(target) = to_id else { return };
                         let ids = sel.clone();
-                        let mut db = app.db;
-                        {
-                            let mut w = db.write();
-                            for c in w.customers.iter_mut() {
-                                if ids.contains(&c.id) {
-                                    c.owner = target;
+                        spawn(async move {
+                            let list = ids.iter().map(|i| i.to_string()).collect::<Vec<_>>().join(",");
+                            let body = serde_json::json!({ "owner_id": target });
+                            match api::update::<_, CustomerRow>("customers", &format!("id=in.({list})"), &body).await {
+                                Ok(rows) => {
+                                    let done: Vec<Id> = rows.iter().map(|r| r.id).collect();
+                                    let mut db = app.db;
+                                    {
+                                        let mut w = db.write();
+                                        for c in w.customers.iter_mut() {
+                                            if done.contains(&c.id) {
+                                                c.owner = target;
+                                            }
+                                        }
+                                    }
+                                    let tname = app.db.read().user_name(target);
+                                    picked.set(Vec::new());
+                                    app.notify(app.tf("tr_done", &[("n", done.len().to_string()), ("o", tname)]));
                                 }
+                                Err(e) => app.api_error(&e),
                             }
-                        }
-                        let tname = app.db.read().user_name(target);
-                        picked.set(Vec::new());
-                        app.notify(app.tf("tr_done", &[("n", ids.len().to_string()), ("o", tname)]));
+                        });
                     },
                     {app.tf("tr_btn", &[("n", n.to_string())])}
                 }

@@ -1,7 +1,6 @@
 {
   "app": "CRM Sale",
   "brand_short": "CS",
-  "demo_note": "Bản dựng giao diện, dữ liệu giả",
   "lang_label": "Ngôn ngữ",
   "lang_vi": "VI",
   "lang_en": "EN",
@@ -12,14 +11,10 @@
   "login_btn": "Đăng nhập",
   "login_side": "Gom khách hàng về một chỗ. Không quên ai. Thấy ngay deal nằm im.",
   "login_err": "Email hoặc mật khẩu không đúng.",
-  "login_demo_title": "Hoặc vào thử nhanh",
-  "login_hint": "Đây là bản dựng giao diện, chưa có đăng nhập thật. Nhập một email mẫu (ví dụ lan@congty.vn) với mật khẩu bất kỳ, hoặc bấm một nút vào thử.",
   "email": "Email",
   "pass": "Mật khẩu",
   "forgot": "Quên mật khẩu?",
   "forgot_msg": "Trong app thật, hệ thống sẽ gửi email để bạn đặt lại mật khẩu.",
-  "as_admin": "Vào thử với vai Admin (Minh)",
-  "as_staff": "Vào thử với vai Nhân viên (Lan)",
 
   "nav_home": "Trang chủ",
   "nav_dash": "Tổng quan",
@@ -223,5 +218,18 @@
   "deleted": "Đã xóa.",
   "no_access": "Bạn không có quyền xem trang này.",
   "not_found": "Không tìm thấy trang này.",
-  "go_home": "Về trang đầu"
+  "go_home": "Về trang đầu",
+  "loading": "Đang tải dữ liệu...",
+  "login_busy": "Đang đăng nhập...",
+  "login_no_profile": "Tài khoản này chưa được cấp quyền dùng app hoặc đã bị khóa. Hãy liên hệ quản trị viên.",
+  "err_network": "Không kết nối được tới máy chủ. Kiểm tra mạng rồi thử lại.",
+  "err_server": "Máy chủ đang gặp sự cố. Thử lại sau ít phút.",
+  "err_save": "Không lưu được. Thử lại sau.",
+  "err_session": "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.",
+  "err_config": "App chưa được cấu hình kết nối dữ liệu. Hãy báo người quản trị.",
+  "err_too_many": "Bạn đã thử quá nhiều lần. Chờ một lúc rồi thử lại.",
+  "err_phone_format": "Số điện thoại phải có từ 8 đến 12 chữ số.",
+  "forgot_need_email": "Nhập email ở ô phía trên trước, rồi bấm lại.",
+  "forgot_sent": "Nếu email này có tài khoản, thư đặt lại mật khẩu đã được gửi.",
+  "acc_need_server": "Chức năng tạo tài khoản sẽ có ở bước sau. Hiện tại tài khoản được tạo trên Supabase."
 }

@@ -1,9 +1,9 @@
-//! Dữ liệu giả để xem giao diện (chưa nối Supabase).
-//! Ngày tháng tính theo "hôm nay" nên lúc nào mở cũng có việc trễ hẹn và deal nằm im.
+//! Dữ liệu của app (đọc từ Supabase, giữ một bản trong bộ nhớ để hiển thị nhanh).
+//! Quyền xem do Supabase quyết định: nhân viên chỉ nhận về khách của mình.
 
 use crate::util::*;
 
-pub type Id = u32;
+pub type Id = i64;
 
 /// Deal quá số ngày này không có hoạt động thì bị coi là "nằm im".
 pub const STALE_AFTER_DAYS: i32 = 3;
@@ -153,20 +153,16 @@ pub struct Activity {
     pub by: Id,
 }
 
-#[derive(Clone, PartialEq, Debug)]
+#[derive(Clone, PartialEq, Debug, Default)]
 pub struct Db {
     pub users: Vec<User>,
     pub customers: Vec<Customer>,
     pub deals: Vec<Deal>,
     pub acts: Vec<Activity>,
-    seq: Id,
+
 }
 
 impl Db {
-    pub fn next_id(&mut self) -> Id {
-        self.seq += 1;
-        self.seq
-    }
 
     pub fn user(&self, id: Id) -> Option<&User> {
         self.users.iter().find(|u| u.id == id)
@@ -260,92 +256,147 @@ impl Db {
         self.acts.retain(|a| a.cid != cid);
     }
 
-    pub fn seed(t: Day) -> Db {
-        let users = vec![
-            user(1, "Minh", "admin@congty.vn", Role::Admin),
-            user(2, "Lan", "lan@congty.vn", Role::Staff),
-            user(3, "Hùng", "hung@congty.vn", Role::Staff),
-            user(4, "Tuấn", "tuan@congty.vn", Role::Staff),
-        ];
-        use Source::*;
-        let c = |id, name: &str, phone: &str, email: &str, zalo: bool, addr: &str, source, owner, note: &str| Customer {
-            id,
-            name: name.into(),
-            phone: phone.into(),
-            email: email.into(),
-            zalo: if zalo { phone.into() } else { String::new() },
-            addr: addr.into(),
-            source,
-            owner,
-            note: note.into(),
-            created: t - 40 + id as i32,
-        };
-        let customers = vec![
-            c(1, "Nguyễn Văn An", "0905551234", "an.nguyen@gmail.com", true, "12 Lê Lợi, Q1, TP.HCM", Facebook, 2, "Quan tâm gói cơ bản"),
-            c(2, "Công ty TNHH Minh Phát", "0285551000", "lienhe@minhphat.vn", false, "45 Trần Hưng Đạo, Hà Nội", Referral, 3, "Anh Tuấn giới thiệu"),
-            c(3, "Trần Thị Bích", "0985551321", "", true, "Hải Châu, Đà Nẵng", InPerson, 2, ""),
-            c(4, "Cửa hàng Hoa Mai", "0935551777", "hoamai@gmail.com", true, "Ninh Kiều, Cần Thơ", Website, 2, "Đặt hoa sự kiện theo quý"),
-            c(5, "Lê Quốc Bảo", "0915551888", "bao.le@gmail.com", true, "Thủ Đức, TP.HCM", Facebook, 3, ""),
-            c(6, "Công ty CP Sao Việt", "0245551999", "muahang@saoviet.vn", false, "Cầu Giấy, Hà Nội", Referral, 4, "Khách lớn, ra quyết định chậm"),
-            c(7, "Phạm Thu Hà", "0975551222", "", true, "Biên Hòa, Đồng Nai", Other, 4, ""),
-            c(8, "Đỗ Minh Khang", "0865551333", "khang.do@gmail.com", true, "Q7, TP.HCM", Website, 3, ""),
-            c(9, "Nhà hàng Bếp Quê", "0945551444", "datban@bepque.vn", true, "88 Nguyễn Huệ, TP. Huế", Facebook, 2, "Muốn làm thẻ thành viên cho khách quen"),
-            c(10, "Võ Hoàng Yến", "0335551555", "yen.vo@gmail.com", true, "Nha Trang, Khánh Hòa", InPerson, 4, "Gặp ở hội chợ, thích liên lạc qua Zalo"),
-        ];
-        use Stage::*;
-        let d = |id, cid, name: &str, stage, value: u64, close: i32, created: i32, updated: Option<i32>| Deal {
-            id,
-            cid,
-            name: name.into(),
-            stage,
-            value,
-            close: t + close,
-            created: t + created,
-            updated: t + updated.unwrap_or(created),
-        };
-        let deals = vec![
-            d(1, 1, "Gói cơ bản 12 tháng", Quoted, 18_000_000, 10, -12, None),
-            d(2, 2, "Báo giá 50 bộ bàn ghế", Negotiating, 120_000_000, 5, -20, None),
-            d(3, 3, "Thiết kế showroom", New, 45_000_000, 30, -6, None),
-            d(4, 4, "Hoa sự kiện quý 1", Won, 25_000_000, -2, -25, Some(0)),
-            d(5, 5, "Gói nâng cao", Quoted, 32_000_000, 14, -9, None),
-            d(6, 6, "Hợp đồng bảo trì năm", Negotiating, 210_000_000, 20, -15, None),
-            d(7, 7, "Gói cơ bản", Lost, 12_000_000, -5, -18, Some(-6)),
-            d(8, 8, "Tư vấn triển khai", New, 15_000_000, 21, -2, None),
-            d(9, 6, "Mở rộng chi nhánh", Won, 80_000_000, -4, -30, Some(0)),
-            d(10, 9, "Thẻ thành viên 200 khách", Quoted, 40_000_000, 12, -7, None),
-            d(11, 10, "Gói cơ bản 6 tháng", New, 9_000_000, 25, -1, None),
-        ];
-        use ActType::*;
-        let a = |id, cid, did: Option<Id>, kind, date: i32, note: &str, next: Option<i32>, by| Activity {
-            id,
-            cid,
-            did,
-            kind,
-            date: t + date,
-            note: note.into(),
-            next: next.map(|n| t + n),
-            by,
-        };
-        let acts = vec![
-            a(1, 1, Some(1), Call, -1, "Gọi tư vấn, khách hẹn xem lại báo giá", Some(0), 2),
-            a(2, 3, Some(3), Meeting, -5, "Gặp ở quán cà phê, gửi hồ sơ công ty", Some(-2), 2),
-            a(3, 4, Some(4), Message, 0, "Khách xác nhận đặt hoa qua Zalo", Some(7), 2),
-            a(4, 2, Some(2), Email, -8, "Gửi báo giá lần 2", Some(-4), 3),
-            a(5, 5, Some(5), Call, -2, "Khách hỏi thêm về bảo hành", Some(1), 3),
-            a(6, 6, Some(6), Meeting, -4, "Họp với phòng mua hàng", Some(0), 4),
-            a(7, 8, Some(8), Call, 0, "Gọi lần đầu, khách cần tài liệu", Some(3), 3),
-            a(8, 1, None, Message, -10, "Kết bạn Zalo, gửi catalogue", Some(-7), 2),
-            a(9, 7, Some(7), Call, -6, "Khách chọn bên khác", None, 4),
-            a(10, 9, Some(10), Call, -6, "Gửi bảng giá thẻ thành viên", Some(-1), 2),
-            a(11, 10, Some(11), Meeting, -1, "Gặp tại hội chợ, xin số điện thoại", Some(2), 4),
-            a(12, 2, Some(2), Call, -12, "Khách muốn giảm giá 5%", Some(-8), 3),
-            a(13, 6, Some(9), Meeting, 0, "Ký hợp đồng mở rộng chi nhánh", Some(30), 4),
-        ];
-        Db { users, customers, deals, acts, seq: 1000 }
+}
+
+// ---------------- Đổi dòng Supabase thành dữ liệu của app ----------------
+
+use crate::api::{self, ActivityRow, ApiResult, CustomerRow, DealRow, NameRow, ProfileRow};
+
+impl Stage {
+    pub fn from_key(k: &str) -> Stage {
+        Stage::ALL.into_iter().find(|s| s.key() == k).unwrap_or(Stage::New)
     }
 }
 
-fn user(id: Id, name: &str, email: &str, role: Role) -> User {
-    User { id, name: name.into(), email: email.into(), role, active: true }
+impl ActType {
+    pub fn from_key(k: &str) -> ActType {
+        ActType::ALL.into_iter().find(|s| s.key() == k).unwrap_or(ActType::Call)
+    }
+}
+
+impl From<ProfileRow> for User {
+    fn from(p: ProfileRow) -> User {
+        User {
+            id: p.id,
+            name: p.full_name,
+            email: p.email,
+            role: if p.role == "admin" { Role::Admin } else { Role::Staff },
+            active: p.active,
+        }
+    }
+}
+
+impl Customer {
+    pub fn from_row(r: CustomerRow, today: Day) -> Customer {
+        Customer {
+            id: r.id,
+            name: r.name,
+            phone: r.phone,
+            email: r.email,
+            zalo: r.zalo,
+            addr: r.address,
+            source: Source::from_key(&r.source).unwrap_or(Source::Other),
+            owner: r.owner_id,
+            note: r.note,
+            created: parse_ts_vn(&r.created_at).unwrap_or(today),
+        }
+    }
+    pub fn to_row(&self) -> CustomerRow {
+        CustomerRow {
+            id: 0,
+            name: self.name.clone(),
+            phone: self.phone.clone(),
+            email: self.email.clone(),
+            zalo: self.zalo.clone(),
+            address: self.addr.clone(),
+            source: self.source.key().to_string(),
+            owner_id: self.owner,
+            note: self.note.clone(),
+            created_at: String::new(),
+        }
+    }
+}
+
+impl Deal {
+    pub fn from_row(r: DealRow, today: Day) -> Deal {
+        let created = parse_ts_vn(&r.created_at).unwrap_or(today);
+        Deal {
+            id: r.id,
+            cid: r.customer_id,
+            name: r.name,
+            stage: Stage::from_key(&r.stage),
+            value: r.value.max(0) as u64,
+            close: r.expected_close.as_deref().and_then(parse_iso).unwrap_or(created),
+            created,
+            updated: parse_ts_vn(&r.updated_at).unwrap_or(created),
+        }
+    }
+    pub fn to_row(&self) -> DealRow {
+        DealRow {
+            id: 0,
+            customer_id: self.cid,
+            name: self.name.clone(),
+            stage: self.stage.key().to_string(),
+            value: self.value as i64,
+            expected_close: Some(iso(self.close)),
+            created_at: String::new(),
+            updated_at: String::new(),
+        }
+    }
+}
+
+impl Activity {
+    pub fn from_row(r: ActivityRow, today: Day) -> Activity {
+        Activity {
+            id: r.id,
+            cid: r.customer_id,
+            did: r.deal_id,
+            kind: ActType::from_key(&r.kind),
+            date: parse_iso(&r.done_on).unwrap_or(today),
+            note: r.note,
+            next: r.next_contact.as_deref().and_then(parse_iso),
+            by: r.created_by,
+        }
+    }
+    pub fn to_row(&self) -> ActivityRow {
+        ActivityRow {
+            id: 0,
+            customer_id: self.cid,
+            deal_id: self.did,
+            kind: self.kind.key().to_string(),
+            done_on: iso(self.date),
+            note: self.note.clone(),
+            next_contact: self.next.map(iso),
+            created_by: self.by,
+        }
+    }
+}
+
+/// Tải mọi dữ liệu người đang đăng nhập được phép xem.
+/// Trả về (ID nhân viên của mình, dữ liệu). Ok(None) = tài khoản chưa có hồ sơ hoặc đã bị khóa.
+pub async fn load_all(today: Day) -> ApiResult<Option<(Id, Db)>> {
+    let me: Option<Id> = api::rpc("my_profile_id", &serde_json::json!({})).await?;
+    let Some(me) = me else { return Ok(None) };
+    let profiles: Vec<ProfileRow> = api::select("profiles?select=id,full_name,email,role,active&order=id").await?;
+    let names: Vec<NameRow> = api::rpc("staff_names", &serde_json::json!({})).await?;
+    let customers: Vec<CustomerRow> = api::select("customers?select=*&order=id").await?;
+    let deals: Vec<DealRow> = api::select("deals?select=*&order=id").await?;
+    let acts: Vec<ActivityRow> = api::select("activities?select=*&order=id").await?;
+
+    let mut users: Vec<User> = profiles.into_iter().map(User::from).collect();
+    // Nhân viên không xem được hồ sơ người khác, chỉ biết tên (để hiện "người ghi").
+    for n in names {
+        if !users.iter().any(|u| u.id == n.id) {
+            users.push(User { id: n.id, name: n.full_name, email: String::new(), role: Role::Staff, active: true });
+        }
+    }
+    Ok(Some((
+        me,
+        Db {
+            users,
+            customers: customers.into_iter().map(|r| Customer::from_row(r, today)).collect(),
+            deals: deals.into_iter().map(|r| Deal::from_row(r, today)).collect(),
+            acts: acts.into_iter().map(|r| Activity::from_row(r, today)).collect(),
+        },
+    )))
 }

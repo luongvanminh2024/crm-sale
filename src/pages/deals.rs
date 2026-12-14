@@ -1,3 +1,4 @@
+use crate::api::{self, DealRow};
 use crate::prelude::*;
 
 /// Danh sách deal dạng bảng, lọc theo giai đoạn, deal nằm im có nhãn cảnh báo.
@@ -167,6 +168,7 @@ fn DealForm(cid: Id, deal: Option<Id>) -> Element {
         move || v
     });
     let mut tried = use_signal(|| false);
+    let mut busy = use_signal(|| false);
     let Some(me) = app.me() else { return rsx! {} };
 
     let customer = {
@@ -185,41 +187,49 @@ fn DealForm(cid: Id, deal: Option<Id>) -> Element {
     let save = move |e: FormEvent| {
         e.prevent_default();
         tried.set(true);
+        if *busy.read() {
+            return;
+        }
         let n = name.read().trim().to_string();
         if n.is_empty() {
             return;
         }
         let v: u64 = value.read().chars().filter(|c| c.is_ascii_digit()).collect::<String>().parse().unwrap_or(0);
-        let mut db = app.db;
-        {
-            let mut w = db.write();
-            match deal {
-                Some(i) => {
-                    if let Some(d) = w.deals.iter_mut().find(|d| d.id == i) {
-                        d.name = n;
-                        d.stage = *stage.read();
-                        d.value = v;
-                        d.close = *close.read();
-                        d.updated = today;
+        let d = Deal {
+            id: 0,
+            cid,
+            name: n,
+            stage: *stage.read(),
+            value: v,
+            close: *close.read(),
+            created: today,
+            updated: today,
+        };
+        busy.set(true);
+        spawn(async move {
+            let res = match deal {
+                Some(i) => api::update::<_, DealRow>("deals", &format!("id=eq.{i}"), &d.to_row()).await,
+                None => api::insert::<_, DealRow>("deals", &d.to_row()).await,
+            };
+            busy.set(false);
+            match res {
+                Ok(rows) if !rows.is_empty() => {
+                    let saved = Deal::from_row(rows[0].clone(), today);
+                    let mut db = app.db;
+                    {
+                        let mut w = db.write();
+                        match w.deals.iter_mut().find(|x| x.id == saved.id) {
+                            Some(x) => *x = saved,
+                            None => w.deals.push(saved),
+                        }
                     }
+                    app.notify(app.t("saved"));
+                    navigator().push(Route::CustomerDetail { id: cid });
                 }
-                None => {
-                    let id = w.next_id();
-                    w.deals.push(Deal {
-                        id,
-                        cid,
-                        name: n,
-                        stage: *stage.read(),
-                        value: v,
-                        close: *close.read(),
-                        created: today,
-                        updated: today,
-                    });
-                }
+                Ok(_) => app.notify(app.t("err_save")),
+                Err(e) => app.api_error(&e),
             }
-        }
-        app.notify(app.t("saved"));
-        navigator().push(Route::CustomerDetail { id: cid });
+        });
     };
 
     rsx! {
@@ -293,7 +303,7 @@ fn DealForm(cid: Id, deal: Option<Id>) -> Element {
             }
             div { class: "form-actions sticky-mobile",
                 Link { to: Route::CustomerDetail { id: cid }, class: "btn".to_string(), {app.t("cancel")} }
-                button { class: "btn btn-primary", r#type: "submit", {app.t("save")} }
+                button { class: "btn btn-primary", r#type: "submit", disabled: *busy.read(), {app.t("save")} }
             }
         }
     }

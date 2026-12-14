@@ -1,6 +1,7 @@
 //! CRM Sale: giao diện web viết bằng Rust + Dioxus.
-//! Bước này chỉ có giao diện và dữ liệu giả, chưa nối Supabase.
+//! Dữ liệu và đăng nhập dùng Supabase (xem src/api.rs).
 
+mod api;
 mod components;
 mod data;
 mod i18n;
@@ -70,13 +71,23 @@ fn main() {
 #[component]
 fn App() -> Element {
     let today = use_hook(util::today);
-    let db = use_signal(|| Db::seed(today));
+    let db = use_signal(Db::default);
     let lang = use_signal(load_lang);
     let me = use_signal(|| None::<Id>);
     let toast = use_signal(|| None::<(u32, String)>);
-    let tr_from = use_signal(|| 2 as Id);
+    let tr_from = use_signal(|| 0 as Id);
+    let phase = use_signal(|| if api::load_session().is_some() { Phase::Loading } else { Phase::SignedOut });
     let menu_open = use_signal(|| false);
-    use_context_provider(|| AppCtx { db, lang, me, toast, today, tr_from, menu_open });
+    let app = use_context_provider(|| AppCtx { db, lang, me, phase, toast, today, tr_from, menu_open });
+
+    // Mở lại trang mà vẫn còn phiên đăng nhập: tải lại dữ liệu.
+    use_hook(move || {
+        if api::load_session().is_some() {
+            spawn(async move {
+                let _ = app.start().await;
+            });
+        }
+    });
 
     use_effect(move || set_doc_lang(*lang.read()));
 

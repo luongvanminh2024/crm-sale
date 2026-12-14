@@ -1,3 +1,4 @@
+use crate::api::{self, CustomerRow};
 use crate::prelude::*;
 
 /// Một dòng trong file Excel (theo mẫu ở mục 6 của plan.md).
@@ -82,6 +83,7 @@ pub fn Import() -> Element {
     let mut rows = use_signal(|| None::<Vec<ImpRow>>);
     let mut file_name = use_signal(|| None::<String>);
     let mut result = use_signal(|| None::<ImpResult>);
+    let mut busy = use_signal(|| false);
     if !app.is_admin() {
         return rsx! { NoAccess {} };
     }
@@ -106,28 +108,32 @@ pub fn Import() -> Element {
     ];
 
     let do_import = move |_| {
+        if *busy.read() {
+            return;
+        }
         let Some(list) = rows.read().clone() else { return };
         let checks = check_rows(&app.db.read(), &list);
-        let mut imported = 0;
         let mut skipped = Vec::new();
-        let mut db = app.db;
+        let mut new_rows = Vec::new();
         {
-            let mut w = db.write();
+            let db = app.db.read();
             for (i, (r, e)) in list.iter().zip(checks).enumerate() {
                 let line = i + 2;
                 if let Some(e) = e {
                     skipped.push((line, e));
                     continue;
                 }
-                let owner = w
+                let Some(owner) = db
                     .users
                     .iter()
-                    .find(|u| u.email == r.owner_email.trim().to_lowercase())
+                    .find(|u| !u.email.is_empty() && u.email == r.owner_email.trim().to_lowercase())
                     .map(|u| u.id)
-                    .unwrap_or(0);
-                let id = w.next_id();
-                w.customers.push(Customer {
-                    id,
+                else {
+                    skipped.push((line, "e_owner"));
+                    continue;
+                };
+                let c = Customer {
+                    id: 0,
                     name: r.name.trim().to_string(),
                     phone: normalize_phone(&r.phone),
                     email: r.email.trim().to_string(),
@@ -137,14 +143,34 @@ pub fn Import() -> Element {
                     owner,
                     note: r.note.trim().to_string(),
                     created: app.today,
-                });
-                imported += 1;
+                };
+                new_rows.push(c.to_row());
             }
         }
-        rows.set(None);
-        file_name.set(None);
-        app.notify(app.tf("im_done", &[("n", imported.to_string())]));
-        result.set(Some(ImpResult { imported, skipped }));
+        if new_rows.is_empty() {
+            rows.set(None);
+            file_name.set(None);
+            result.set(Some(ImpResult { imported: 0, skipped }));
+            return;
+        }
+        busy.set(true);
+        spawn(async move {
+            let res = api::insert::<_, CustomerRow>("customers", &new_rows).await;
+            busy.set(false);
+            match res {
+                Ok(saved) => {
+                    let imported = saved.len();
+                    let today = app.today;
+                    let mut db = app.db;
+                    db.write().customers.extend(saved.into_iter().map(|r| Customer::from_row(r, today)));
+                    rows.set(None);
+                    file_name.set(None);
+                    app.notify(app.tf("im_done", &[("n", imported.to_string())]));
+                    result.set(Some(ImpResult { imported, skipped }));
+                }
+                Err(e) => app.api_error(&e),
+            }
+        });
     };
 
     rsx! {
@@ -286,7 +312,7 @@ pub fn Import() -> Element {
                         }
                     }
                     div { class: "form-actions sticky-mobile",
-                        button { class: "btn btn-primary", disabled: ok_n == 0, onclick: do_import,
+                        button { class: "btn btn-primary", disabled: ok_n == 0 || *busy.read(), onclick: do_import,
                             {app.tf("im_btn", &[("n", ok_n.to_string())])}
                         }
                     }

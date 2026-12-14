@@ -1,7 +1,6 @@
 {
   "app": "CRM Sale",
   "brand_short": "CS",
-  "demo_note": "UI preview, sample data",
   "lang_label": "Language",
   "lang_vi": "VI",
   "lang_en": "EN",
@@ -12,14 +11,10 @@
   "login_btn": "Sign in",
   "login_side": "All customers in one place. Nobody forgotten. Stalled deals in plain sight.",
   "login_err": "Wrong email or password.",
-  "login_demo_title": "Or try it quickly",
-  "login_hint": "This is a UI preview with no real sign-in yet. Type a sample email (for example lan@congty.vn) with any password, or press a try button.",
   "email": "Email",
   "pass": "Password",
   "forgot": "Forgot password?",
   "forgot_msg": "In the real app, you will get an email to reset your password.",
-  "as_admin": "Try as Admin (Minh)",
-  "as_staff": "Try as Staff (Lan)",
 
   "nav_home": "Home",
   "nav_dash": "Overview",
@@ -223,5 +218,18 @@
   "deleted": "Deleted.",
   "no_access": "You do not have access to this page.",
   "not_found": "This page was not found.",
-  "go_home": "Go to start page"
+  "go_home": "Go to start page",
+  "loading": "Loading data...",
+  "login_busy": "Signing in...",
+  "login_no_profile": "This account has no access to the app yet or has been locked. Please contact your admin.",
+  "err_network": "Cannot reach the server. Check your connection and try again.",
+  "err_server": "The server is having problems. Try again in a few minutes.",
+  "err_save": "Could not save. Please try again.",
+  "err_session": "Your session has expired. Please sign in again.",
+  "err_config": "The app is not connected to its data yet. Please tell your admin.",
+  "err_too_many": "Too many attempts. Wait a moment and try again.",
+  "err_phone_format": "Phone number must have 8 to 12 digits.",
+  "forgot_need_email": "Type your email in the box above first, then press again.",
+  "forgot_sent": "If this email has an account, a password reset email has been sent.",
+  "acc_need_server": "Creating accounts comes in a later step. For now accounts are created in Supabase."
 }

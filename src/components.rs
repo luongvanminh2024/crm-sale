@@ -81,10 +81,18 @@ pub fn Shell() -> Element {
     let app = use_app();
     let route = use_route::<Route>();
     use_effect(move || {
-        if app.me.read().is_none() {
+        if *app.phase.read() == Phase::SignedOut {
             navigator().replace(Route::Login {});
         }
     });
+    if *app.phase.read() == Phase::Loading {
+        return rsx! {
+            div { class: "loading-screen", role: "status",
+                span { class: "brand-mark", {app.t("brand_short")} }
+                p { {app.t("loading")} }
+            }
+        };
+    }
     let Some(me) = app.me() else {
         return rsx! {};
     };
@@ -142,10 +150,11 @@ pub fn Shell() -> Element {
                 button {
                     class: "side-logout",
                     onclick: move |_| {
-                        let mut m = app.me;
-                        m.set(None);
                         menu_open.set(false);
-                        navigator().replace(Route::Login {});
+                        spawn(async move {
+                            app.sign_out().await;
+                            navigator().replace(Route::Login {});
+                        });
                     },
                     {app.t("logout")}
                 }
@@ -165,7 +174,6 @@ pub fn Shell() -> Element {
                         span { class: "brand-mark small", {app.t("brand_short")} }
                         {app.t("app")}
                     }
-                    span { class: "demo-note", {app.t("demo_note")} }
                     div { class: "spacer" }
                     LangToggle {}
                 }

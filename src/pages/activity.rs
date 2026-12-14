@@ -1,3 +1,4 @@
+use crate::api::{self, ActivityRow};
 use crate::prelude::*;
 
 /// Form "Ghi hoạt động" dùng được bằng một tay trên điện thoại.
@@ -19,6 +20,7 @@ pub fn ActivityNew(id: Id) -> Element {
     let mut deal = use_signal(move || first_deal);
     let mut note = use_signal(String::new);
     let mut tried = use_signal(|| false);
+    let mut busy = use_signal(|| false);
     let Some(me) = app.me() else { return rsx! {} };
 
     let customer = {
@@ -51,27 +53,39 @@ pub fn ActivityNew(id: Id) -> Element {
     let save = move |e: FormEvent| {
         e.prevent_default();
         tried.set(true);
+        if *busy.read() {
+            return;
+        }
         let n = note.read().trim().to_string();
         if n.is_empty() {
             return;
         }
-        let mut db = app.db;
-        {
-            let mut w = db.write();
-            let aid = w.next_id();
-            w.acts.push(Activity {
-                id: aid,
-                cid: id,
-                did: *deal.read(),
-                kind: *kind.read(),
-                date: *date.read(),
-                note: n,
-                next: *next.read(),
-                by: me_id,
-            });
-        }
-        app.notify(app.t("saved"));
-        navigator().push(Route::CustomerDetail { id });
+        let a = Activity {
+            id: 0,
+            cid: id,
+            did: *deal.read(),
+            kind: *kind.read(),
+            date: *date.read(),
+            note: n,
+            next: *next.read(),
+            by: me_id,
+        };
+        busy.set(true);
+        spawn(async move {
+            let res = api::insert::<_, ActivityRow>("activities", &a.to_row()).await;
+            busy.set(false);
+            match res {
+                Ok(rows) if !rows.is_empty() => {
+                    let saved = Activity::from_row(rows[0].clone(), today);
+                    let mut db = app.db;
+                    db.write().acts.push(saved);
+                    app.notify(app.t("saved"));
+                    navigator().push(Route::CustomerDetail { id });
+                }
+                Ok(_) => app.notify(app.t("err_save")),
+                Err(e) => app.api_error(&e),
+            }
+        });
     };
 
     rsx! {
@@ -169,7 +183,7 @@ pub fn ActivityNew(id: Id) -> Element {
             }
             div { class: "form-actions sticky-mobile",
                 Link { to: Route::CustomerDetail { id }, class: "btn".to_string(), {app.t("cancel")} }
-                button { class: "btn btn-primary", r#type: "submit", {app.t("save")} }
+                button { class: "btn btn-primary", r#type: "submit", disabled: *busy.read(), {app.t("save")} }
             }
         }
     }

@@ -1,4 +1,10 @@
+use crate::api::{self, CustomerRow};
 use crate::prelude::*;
+
+/// Số điện thoại hợp lệ: 8 đến 12 chữ số.
+fn phone_ok(p: &str) -> bool {
+    (8..=12).contains(&p.len()) && p.chars().all(|c| c.is_ascii_digit())
+}
 
 /// Danh sách khách hàng: tìm theo tên/SĐT, lọc theo nguồn.
 #[component]
@@ -161,8 +167,11 @@ fn CustomerForm(id: Option<Id>) -> Element {
         })
     });
     let mut tried = use_signal(|| false);
+    let mut busy = use_signal(|| false);
+    let mut server_dup = use_signal(|| None::<(String, String)>);
     let Some(me) = app.me() else { return rsx! {} };
     let admin = me.role == Role::Admin;
+    let existing_phone = existing.as_ref().map(|c| c.phone.clone());
 
     if id.is_some() {
         match &existing {
@@ -179,7 +188,13 @@ fn CustomerForm(id: Option<Id>) -> Element {
     } else {
         form.owner
     };
-    let dup_msg = {
+    let cur_phone = normalize_phone(&form.phone);
+    let server_msg = server_dup
+        .read()
+        .clone()
+        .filter(|(p, _)| *p == cur_phone)
+        .map(|(_, o)| app.tf("dup_staff", &[("o", o)]));
+    let local_msg = {
         let db = app.db.read();
         db.find_by_phone(&form.phone, id).map(|d| {
             let o = db.user_name(d.owner);
@@ -192,7 +207,10 @@ fn CustomerForm(id: Option<Id>) -> Element {
     };
     let show = *tried.read();
     let name_err = show && form.name.trim().is_empty();
-    let phone_err = show && normalize_phone(&form.phone).is_empty();
+    let dup_msg = local_msg.or(server_msg);
+    let phone_err = show && !phone_ok(&cur_phone);
+    let phone_err_key = if cur_phone.is_empty() { "err_phone" } else { "err_phone_format" };
+    let is_busy = *busy.read();
     let back = match id {
         Some(i) => Route::CustomerDetail { id: i },
         None => Route::Customers {},
@@ -208,42 +226,67 @@ fn CustomerForm(id: Option<Id>) -> Element {
     let save = move |e: FormEvent| {
         e.prevent_default();
         tried.set(true);
+        if *busy.read() {
+            return;
+        }
         let data = f.read().clone();
         let phone = normalize_phone(&data.phone);
-        if data.name.trim().is_empty() || phone.is_empty() {
+        if data.name.trim().is_empty() || !phone_ok(&phone) {
             return;
         }
         if app.db.read().find_by_phone(&phone, id).is_some() {
             return;
         }
-        let mut db = app.db;
-        let saved_id = {
-            let mut w = db.write();
-            let mut c = data.clone();
-            c.name = c.name.trim().to_string();
-            c.phone = phone;
-            c.zalo = normalize_phone(&c.zalo);
-            c.owner = owner_sel;
-            match id {
-                Some(i) => {
-                    if let Some(x) = w.customers.iter_mut().find(|x| x.id == i) {
-                        c.id = i;
-                        c.created = x.created;
-                        *x = c;
+        let mut c = data.clone();
+        c.name = c.name.trim().to_string();
+        c.phone = phone.clone();
+        c.zalo = normalize_phone(&c.zalo);
+        c.email = c.email.trim().to_string();
+        c.owner = owner_sel;
+        busy.set(true);
+        let existing_phone = existing_phone.clone();
+        spawn(async move {
+            // Nhân viên không thấy khách của người khác, nên hỏi database xem số đã có chưa.
+            let same_phone = existing_phone.as_deref() == Some(phone.as_str());
+            if !same_phone {
+                match api::rpc::<_, Option<String>>("phone_owner", &serde_json::json!({ "p_phone": phone })).await {
+                    Ok(Some(owner)) => {
+                        server_dup.set(Some((phone.clone(), owner)));
+                        busy.set(false);
+                        return;
                     }
-                    i
-                }
-                None => {
-                    let nid = w.next_id();
-                    c.id = nid;
-                    c.created = app.today;
-                    w.customers.push(c);
-                    nid
+                    Ok(None) => {}
+                    Err(e) => {
+                        app.api_error(&e);
+                        busy.set(false);
+                        return;
+                    }
                 }
             }
-        };
-        app.notify(app.t("saved"));
-        navigator().push(Route::CustomerDetail { id: saved_id });
+            let res = match id {
+                Some(i) => api::update::<_, CustomerRow>("customers", &format!("id=eq.{i}"), &c.to_row()).await,
+                None => api::insert::<_, CustomerRow>("customers", &c.to_row()).await,
+            };
+            busy.set(false);
+            match res {
+                Ok(rows) if !rows.is_empty() => {
+                    let saved = Customer::from_row(rows[0].clone(), app.today);
+                    let sid = saved.id;
+                    let mut db = app.db;
+                    {
+                        let mut w = db.write();
+                        match w.customers.iter_mut().find(|x| x.id == sid) {
+                            Some(x) => *x = saved,
+                            None => w.customers.push(saved),
+                        }
+                    }
+                    app.notify(app.t("saved"));
+                    navigator().push(Route::CustomerDetail { id: sid });
+                }
+                Ok(_) => app.notify(app.t("err_save")),
+                Err(e) => app.api_error(&e),
+            }
+        });
     };
 
     rsx! {
@@ -277,7 +320,7 @@ fn CustomerForm(id: Option<Id>) -> Element {
                     if let Some(m) = dup_msg.clone() {
                         div { class: "field-error", role: "alert", "{m}" }
                     } else if phone_err {
-                        div { class: "field-error", {app.t("err_phone")} }
+                        div { class: "field-error", {app.t(phone_err_key)} }
                     }
                 }
                 div { class: "field",
@@ -354,7 +397,7 @@ fn CustomerForm(id: Option<Id>) -> Element {
             }
             div { class: "form-actions",
                 Link { to: cancel_to, class: "btn".to_string(), {app.t("cancel")} }
-                button { class: "btn btn-primary", r#type: "submit", disabled: dup_msg.is_some(), {app.t("save")} }
+                button { class: "btn btn-primary", r#type: "submit", disabled: dup_msg.is_some() || is_busy, {app.t("save")} }
             }
         }
     }
@@ -511,11 +554,18 @@ pub fn CustomerDetail(id: Id) -> Element {
                         button {
                             class: "btn btn-danger-solid",
                             onclick: move |_| {
-                                let mut db = app.db;
-                                db.write().delete_customer(id);
                                 confirm.set(false);
-                                app.notify(app.t("deleted"));
-                                navigator().push(Route::Customers {});
+                                spawn(async move {
+                                    match api::delete("customers", &format!("id=eq.{id}")).await {
+                                        Ok(()) => {
+                                            let mut db = app.db;
+                                            db.write().delete_customer(id);
+                                            app.notify(app.t("deleted"));
+                                            navigator().push(Route::Customers {});
+                                        }
+                                        Err(e) => app.api_error(&e),
+                                    }
+                                });
                             },
                             {app.t("del")}
                         }

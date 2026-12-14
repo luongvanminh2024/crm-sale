@@ -100,3 +100,23 @@ pub fn initials(name: &str) -> String {
     let last = if words.len() > 1 { words.last().and_then(|w| w.chars().next()) } else { None };
     first.into_iter().chain(last).flat_map(|c| c.to_uppercase()).collect()
 }
+
+/// Đổi thời điểm Supabase trả về (ví dụ "2026-12-15T05:00:00.123+00:00") thành ngày theo giờ Việt Nam.
+pub fn parse_ts_vn(s: &str) -> Option<Day> {
+    let date = parse_iso(s.get(0..10)?)?;
+    let h: i64 = s.get(11..13).and_then(|x| x.parse().ok()).unwrap_or(0);
+    let m: i64 = s.get(14..16).and_then(|x| x.parse().ok()).unwrap_or(0);
+    // Độ lệch múi giờ ở cuối chuỗi: +hh:mm, -hh:mm hoặc Z.
+    let tail = s.get(19..).unwrap_or("");
+    let off = match tail.rfind(['+', '-']) {
+        Some(i) => {
+            let sign = if tail.as_bytes()[i] == b'-' { -1 } else { 1 };
+            let oh: i64 = tail.get(i + 1..i + 3).and_then(|x| x.parse().ok()).unwrap_or(0);
+            let om: i64 = tail.get(i + 4..i + 6).and_then(|x| x.parse().ok()).unwrap_or(0);
+            sign * (oh * 60 + om)
+        }
+        None => 0,
+    };
+    let utc_min = date as i64 * 1440 + h * 60 + m - off;
+    Some((utc_min + 7 * 60).div_euclid(1440) as Day)
+}

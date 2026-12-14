@@ -431,8 +431,10 @@ name = "crm-sale"
 version = "0.1.0"
 dependencies = [
  "dioxus",
+ "gloo-net",
  "gloo-timers",
  "js-sys",
+ "serde",
  "serde_json",
  "web-sys",
 ]
