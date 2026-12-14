@@ -1,0 +1,9 @@
+[application]
+name = "crm-sale"
+default_platform = "web"
+
+[web.app]
+title = "CRM Sale"
+
+[web.watcher]
+watch_path = ["src", "assets", "locales"]

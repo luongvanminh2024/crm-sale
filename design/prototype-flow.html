@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CRM Sale bấm thử</title>
+<meta name="claude:search" content="Bản bấm thử (prototype) của một web CRM cho đội sale nhỏ, với dữ liệu giả. Người xem đăng nhập vai admin hoặc nhân viên, xem việc cần làm, khách hàng, deal theo giai đoạn, ghi hoạt động, quản lý nhân viên, chuyển khách và import Excel. Giao diện sáng, chữ đen, điểm nhấn đỏ, có nút chuyển tiếng Việt và tiếng Anh. Giống một phần mềm quản lý khách hàng (CRM) dạng web.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#eef2f4);--mute:light-dark(#5b6670,#9fb0ba);--line:light-dark(#dfe5e9,#26343c);--panel:light-dark(#e3ecf0,#18252c);--red:#e3120b;--redbg:light-dark(#fde7e6,#3a1513);--slate:#2e6f8e;--slatebg:light-dark(#dcebf2,#173341);--ok:light-dark(#1d7a46,#5fd393)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(26px,4vw,36px)}h2{font-size:21px;margin-bottom:12px}
+a{color:var(--slate)}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-weight:500}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+button.pri:disabled{opacity:.45;cursor:not-allowed}
+button.link{border:0;background:none;color:var(--slate);padding:0 4px}
+button.dang{color:var(--red);border-color:var(--red)}
+:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+textarea{min-height:88px}
+label{display:block;font-size:14px;font-weight:500;color:var(--mute);margin-bottom:4px}
+.f{margin-bottom:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:0 16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sp{flex:1}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--panel);white-space:nowrap}
+.pill.red{background:var(--redbg);color:var(--red)}
+.pill.s4{background:light-dark(#dff3e7,#143223);color:var(--ok)}
+.pill.s5{color:var(--mute)}
+.mute{color:var(--mute);font-size:14px}
+.err{color:var(--red);font-size:14px;margin-top:6px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--ink)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.go{cursor:pointer}tr.go:hover td{background:var(--panel)}
+.scroll{overflow-x:auto}
+/* login */
+.login{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100%}
+.lside{background:var(--slate);color:#fff;padding:clamp(28px,5vw,64px);display:flex;flex-direction:column;justify-content:center;gap:28px}
+.lside h1{font-size:clamp(34px,5vw,52px);color:#fff}
+.lside p{font-size:19px;max-width:30ch;margin:0;color:#e6f1f6}
+.pipe{display:grid;gap:8px;max-width:420px}
+.pipe div{display:flex;align-items:center;gap:10px;font-size:14px}
+.pipe b{height:26px;border-radius:4px;background:#fff;display:block}
+.pipe b.hot{background:var(--red)}
+.lform{padding:clamp(28px,5vw,64px);display:flex;flex-direction:column;justify-content:center;max-width:480px;width:100%;margin:auto}
+@media(max-width:760px){.login{grid-template-columns:1fr}.lside{padding-block:32px}.pipe{display:none}}
+/* shell */
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100%}
+aside{background:var(--ink);color:var(--bg);padding:20px 12px;display:flex;flex-direction:column;gap:4px}
+aside .brand{font-family:"Source Serif 4",Georgia,serif;font-size:22px;padding:4px 12px 18px;display:flex;align-items:center;gap:10px}
+aside .brand i{width:14px;height:14px;background:var(--red);border-radius:3px}
+aside button{border:0;background:none;color:inherit;text-align:left;width:100%;opacity:.8}
+aside button.on{opacity:1;background:light-dark(#2b2b2b,#d9e2e6);color:light-dark(#fff,#10191e)}
+aside .who{margin-top:auto;padding:12px;font-size:14px;opacity:.75}
+header{display:flex;align-items:center;gap:10px;padding:12px max(16px,3vw);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header .ham{display:none}
+header button{white-space:nowrap;padding:0 12px}
+main .proto{display:none;margin:-8px 0 12px}
+.box.tint .f{overflow-wrap:anywhere}
+@media(max-width:600px){header .proto{display:none}main .proto{display:block}}
+.proto{font-size:13px;color:var(--mute)}
+main{padding:24px max(16px,3vw) 64px;max-width:1240px;width:100%}
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:20px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))!important}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px}
+.box{border:1px solid var(--line);border-radius:12px;padding:18px}
+.box.tint{background:var(--panel);border-color:transparent}
+.item{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.item:last-child{border-bottom:0}
+.item .t{font-weight:600}
+.big{font-family:"Source Serif 4",Georgia,serif;font-size:34px;line-height:1}
+.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:12px;align-items:center;padding:7px 0;font-size:14px}
+.bar span.track{height:22px;background:var(--bg);border-radius:4px;overflow:hidden}
+.bar span.fill{display:block;height:100%;background:var(--slate)}
+.bar span.fill.s4{background:var(--ok)}.bar span.fill.s5{background:var(--mute)}
+.tl{border-left:2px solid var(--line);padding-left:16px;margin-left:6px}
+.tl div{position:relative;padding-bottom:16px}
+.tl div::before{content:"";position:absolute;left:-23px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--slate)}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg label{margin:0;min-height:44px;display:flex;align-items:center;padding:0 14px;border:1px solid var(--line);border-radius:8px;color:var(--ink);font-size:15px;cursor:pointer}
+.seg input:checked+label{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg input:focus-visible+label{outline:3px solid var(--slate)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+.chips button{flex:none;border-radius:99px;min-height:38px}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;max-width:min(92vw,520px);z-index:50;display:none}
+.dlg{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:40}
+.dlg .box{background:var(--bg);max-width:440px;width:100%}
+.scrim{display:none}
+@media(max-width:900px){
+ .app{grid-template-columns:1fr}
+ aside{position:fixed;inset:0 auto 0 0;width:260px;z-index:30;transform:translateX(-100%);transition:transform .2s}
+ .app.open aside{transform:none}
+ .app.open .scrim{display:block;position:fixed;inset:0;background:rgb(0 0 0/.4);z-index:20}
+ header .ham{display:inline-block}
+}
+@media(prefers-reduced-motion:reduce){aside{transition:none}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:13px}.stack td:empty{display:none}.bar{grid-template-columns:minmax(0,1fr) auto}.box.tint .grid2{grid-template-columns:1fr 1fr}.bar span.track{grid-column:1/-1;grid-row:2}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div id="root"><p style="padding:24px">Đang tải bản bấm thử…</p></div>
+<div class="toast" id="toast" role="status"></div>
+<div class="dlg" id="dlg"><div class="box"><p id="dlgMsg"></p><div class="row"><span class="sp"></span><button id="dlgNo"></button><button class="pri" id="dlgYes"></button></div></div></div>
+<script>
+{
+const T={
+vi:{app:'CRM Sale',proto:'Bản bấm thử, dữ liệu giả',login_t:'Đăng nhập',email:'Email',pass:'Mật khẩu',forgot:'Quên mật khẩu?',forgot_msg:'Trong app thật, hệ thống sẽ gửi email đặt lại mật khẩu.',as_admin:'Vào thử với vai Admin',as_staff:'Vào thử với vai Nhân viên (Lan)',login_side:'Gom khách hàng về một chỗ. Không quên ai. Thấy ngay deal nằm im.',login_hint:'Đây là bản bấm thử: chọn một vai để vào, không cần mật khẩu thật.',
+nav_home:'Trang chủ',nav_dash:'Tổng quan',nav_cust:'Khách hàng',nav_deals:'Deal',nav_staff:'Nhân viên',nav_transfer:'Chuyển khách',nav_import:'Import Excel',logout:'Đăng xuất',menu:'Menu',role_admin:'Admin',role_staff:'Nhân viên',
+hello:'Chào {n}',today_tasks:'Việc cần làm hôm nay',no_tasks:'Không có việc nào hôm nay.',overdue:'Trễ {n} ngày',due_today:'Hôm nay',my_stale:'Deal của tôi đang nằm im',no_stale:'Không có deal nào nằm im.',stale:'Nằm im {n} ngày',
+search:'Tìm theo tên hoặc số điện thoại',all_src:'Tất cả nguồn',add_cust:'Thêm khách',name:'Tên khách hàng',phone:'Số điện thoại',zalo:'Zalo',addr:'Địa chỉ',source:'Nguồn khách',owner:'Phụ trách',note:'Ghi chú',last_act:'Hoạt động gần nhất',none:'Chưa có',no_cust:'Không tìm thấy khách nào.',
+new_cust:'Khách hàng mới',edit_cust:'Sửa khách hàng',save:'Lưu',cancel:'Hủy',req:'Bắt buộc',dup:'Số này đã có trong hệ thống: khách {c} đang do {o} phụ trách. Hãy liên hệ admin.',
+log_act:'Ghi hoạt động',add_deal:'Thêm deal',edit:'Sửa',del:'Xóa',del_q:'Xóa khách {c}? Mọi deal và hoạt động của khách này cũng bị xóa.',deals_of:'Deal của khách',history:'Lịch sử chăm sóc',no_deals:'Chưa có deal.',no_acts:'Chưa có hoạt động.',next_contact:'Hẹn liên hệ lại: {d}',back:'Quay lại',
+deal_name:'Tên deal',stage:'Giai đoạn',value:'Giá trị dự kiến (VNĐ)',close:'Ngày dự kiến chốt',new_deal:'Deal mới',edit_deal:'Sửa deal',customer:'Khách hàng',
+act_type:'Loại',act_date:'Ngày',act_note:'Nội dung',act_next:'Hẹn liên hệ lại',act_deal:'Thuộc deal',no_deal_opt:'Không gắn deal',new_act:'Ghi hoạt động',
+t_call:'Gọi điện',t_msg:'Nhắn tin / Zalo',t_meet:'Gặp mặt',t_mail:'Email',
+s1:'Mới liên hệ',s2:'Đã tư vấn / gửi báo giá',s3:'Đang thương lượng',s4:'Chốt thành công',s5:'Thất bại',all:'Tất cả',
+src_fb:'Facebook',src_ref:'Giới thiệu',src_meet:'Gặp trực tiếp',src_web:'Website',src_other:'Khác',
+dash_t:'Tổng quan cả đội',pipe:'Deal theo giai đoạn',team_stale:'Deal nằm im của cả đội',month_res:'Kết quả tháng này',won_n:'Deal chốt',won_v:'Tiền chốt',staff:'Nhân viên',open_v:'Đang theo đuổi',
+staff_t:'Nhân viên',create_acc:'Tạo tài khoản',full_name:'Họ tên',role:'Vai trò',status:'Trạng thái',active:'Đang làm',locked:'Đã khóa',lock:'Khóa',unlock:'Mở khóa',cust_n:'Số khách',cust_of:'Khách do {n} phụ trách',acc_made:'Đã tạo tài khoản cho {n}. Trong app thật, họ nhận email để tự đặt mật khẩu.',
+tr_t:'Chuyển khách sang nhân viên khác',tr_from:'Từ nhân viên',tr_to:'Sang nhân viên',tr_btn:'Chuyển {n} khách',tr_done:'Đã chuyển {n} khách sang {o}.',tr_pick:'Chọn khách cần chuyển',
+im_t:'Import khách hàng từ Excel',im_s1:'1. Tải file mẫu và điền theo mẫu',im_tpl:'Tải file mẫu',im_tpl_msg:'Trong app thật, nút này tải về file mau-import-khach-hang.xlsx.',im_s2:'2. Chọn file đã điền',im_demo:'Dùng file ví dụ',im_s3:'3. Xem trước rồi nhập',im_ok:'Hợp lệ',im_btn:'Nhập {n} dòng hợp lệ',im_done:'Đã nhập {n} khách hàng.',row:'Dòng',result:'Kết quả',e_name:'Thiếu tên khách hàng',e_dup:'Trùng số điện thoại với khách đã có',e_owner:'Email nhân viên không tồn tại',
+saved:'Đã lưu.',deleted:'Đã xóa.',lang:'English',mine:'của tôi'},
+en:{app:'CRM Sale',proto:'Clickable prototype, sample data',login_t:'Sign in',email:'Email',pass:'Password',forgot:'Forgot password?',forgot_msg:'In the real app, a password reset email will be sent.',as_admin:'Try as Admin',as_staff:'Try as Staff (Lan)',login_side:'All customers in one place. Nobody forgotten. Stalled deals in plain sight.',login_hint:'This is a prototype: pick a role to enter, no real password needed.',
+nav_home:'Home',nav_dash:'Overview',nav_cust:'Customers',nav_deals:'Deals',nav_staff:'Staff',nav_transfer:'Transfer customers',nav_import:'Import Excel',logout:'Sign out',menu:'Menu',role_admin:'Admin',role_staff:'Staff',
+hello:'Hi {n}',today_tasks:'To do today',no_tasks:'Nothing due today.',overdue:'{n} days late',due_today:'Today',my_stale:'My stalled deals',no_stale:'No stalled deals.',stale:'Stalled {n} days',
+search:'Search by name or phone',all_src:'All sources',add_cust:'Add customer',name:'Customer name',phone:'Phone',zalo:'Zalo',addr:'Address',source:'Source',owner:'Owner',note:'Notes',last_act:'Last activity',none:'None yet',no_cust:'No customers found.',
+new_cust:'New customer',edit_cust:'Edit customer',save:'Save',cancel:'Cancel',req:'Required',dup:'This number already exists: customer {c} is owned by {o}. Please contact the admin.',
+log_act:'Log activity',add_deal:'Add deal',edit:'Edit',del:'Delete',del_q:'Delete customer {c}? All their deals and activities will be deleted too.',deals_of:'Deals',history:'Activity history',no_deals:'No deals yet.',no_acts:'No activities yet.',next_contact:'Follow up: {d}',back:'Back',
+deal_name:'Deal name',stage:'Stage',value:'Expected value (VND)',close:'Expected close date',new_deal:'New deal',edit_deal:'Edit deal',customer:'Customer',
+act_type:'Type',act_date:'Date',act_note:'Summary',act_next:'Follow up on',act_deal:'Related deal',no_deal_opt:'No deal',new_act:'Log activity',
+t_call:'Call',t_msg:'Message / Zalo',t_meet:'Meeting',t_mail:'Email',
+s1:'New contact',s2:'Consulted / quoted',s3:'Negotiating',s4:'Won',s5:'Lost',all:'All',
+src_fb:'Facebook',src_ref:'Referral',src_meet:'In person',src_web:'Website',src_other:'Other',
+dash_t:'Team overview',pipe:'Deals by stage',team_stale:'Stalled deals, whole team',month_res:'This month',won_n:'Deals won',won_v:'Won value',staff:'Staff',open_v:'Open pipeline',
+staff_t:'Staff',create_acc:'Create account',full_name:'Full name',role:'Role',status:'Status',active:'Active',locked:'Locked',lock:'Lock',unlock:'Unlock',cust_n:'Customers',cust_of:'Customers owned by {n}',acc_made:'Account created for {n}. In the real app they get an email to set a password.',
+tr_t:'Move customers to another staff member',tr_from:'From',tr_to:'To',tr_btn:'Move {n} customers',tr_done:'Moved {n} customers to {o}.',tr_pick:'Pick customers to move',
+im_t:'Import customers from Excel',im_s1:'1. Download the template and fill it in',im_tpl:'Download template',im_tpl_msg:'In the real app, this downloads mau-import-khach-hang.xlsx.',im_s2:'2. Choose the filled file',im_demo:'Use sample file',im_s3:'3. Preview, then import',im_ok:'Valid',im_btn:'Import {n} valid rows',im_done:'Imported {n} customers.',row:'Row',result:'Result',e_name:'Missing customer name',e_dup:'Phone already belongs to a customer',e_owner:'Staff email not found',
+saved:'Saved.',deleted:'Deleted.',lang:'Tiếng Việt',mine:'mine'}};
+let lang='vi';try{lang=localStorage.getItem('crm-lang')||'vi'}catch(e){}
+const t=(k,v={})=>(T[lang][k]??k).replace(/\{(\w+)\}/g,(m,x)=>v[x]??'');
+const pad=n=>String(n).padStart(2,'0');
+const ds=x=>x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());
+const day=o=>{const x=new Date();x.setDate(x.getDate()+o);return ds(x)};
+const TODAY=day(0);
+const diff=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=p=>{p=String(p||'').replace(/[^\d+]/g,'');if(p.startsWith('+84'))p='0'+p.slice(3);return p};
+const money=v=>new Intl.NumberFormat(lang==='vi'?'vi-VN':'en-US').format(v||0)+' ₫';
+const fd=d=>{if(!d)return '';const[y,m,dd]=d.split('-');return dd+'/'+m+'/'+y};
+const STAGES=['s1','s2','s3','s4','s5'],SRC=['src_fb','src_ref','src_meet','src_web','src_other'],TYPES=['t_call','t_msg','t_meet','t_mail'];
+
+const users=[{id:'u1',name:'Minh',email:'admin@congty.vn',role:'admin',active:true},{id:'u2',name:'Lan',email:'lan@congty.vn',role:'staff',active:true},{id:'u3',name:'Hùng',email:'hung@congty.vn',role:'staff',active:true},{id:'u4',name:'Tuấn',email:'tuan@congty.vn',role:'staff',active:true}];
+const C=(id,name,phone,email,addr,src,owner,note)=>({id,name,phone,email,zalo:phone,addr,src,owner,note});
+let custs=[C('c1','Nguyễn Văn An','0905551234','an.nguyen@gmail.com','12 Lê Lợi, Q1, TP.HCM','src_fb','u2','Quan tâm gói cơ bản'),C('c2','Công ty TNHH Minh Phát','0285551000','lienhe@minhphat.vn','45 Trần Hưng Đạo, Hà Nội','src_ref','u3','Anh Tuấn giới thiệu'),C('c3','Trần Thị Bích','0985551321','','Hải Châu, Đà Nẵng','src_meet','u2',''),C('c4','Cửa hàng Hoa Mai','0935551777','hoamai@gmail.com','Ninh Kiều, Cần Thơ','src_web','u2','Đặt hoa sự kiện theo quý'),C('c5','Lê Quốc Bảo','0915551888','bao.le@gmail.com','Thủ Đức, TP.HCM','src_fb','u3',''),C('c6','Công ty CP Sao Việt','0245551999','muahang@saoviet.vn','Cầu Giấy, Hà Nội','src_ref','u4','Khách lớn, ra quyết định chậm'),C('c7','Phạm Thu Hà','0975551222','','Biên Hòa, Đồng Nai','src_other','u4',''),C('c8','Đỗ Minh Khang','0865551333','khang.do@gmail.com','Q7, TP.HCM','src_web','u3','')];
+const D=(id,cid,name,stage,value,close,created,upd)=>({id,cid,name,stage,value,close,created,upd:upd||created});
+let deals=[D('d1','c1','Gói cơ bản 12 tháng','s2',18e6,day(10),day(-12)),D('d2','c2','Báo giá 50 bộ bàn ghế','s3',12e7,day(5),day(-20)),D('d3','c3','Thiết kế showroom','s1',45e6,day(30),day(-6)),D('d4','c4','Hoa sự kiện quý 1','s4',25e6,day(-2),day(-25),day(-2)),D('d5','c5','Gói nâng cao','s2',32e6,day(14),day(-9)),D('d6','c6','Hợp đồng bảo trì năm','s3',21e7,day(20),day(-15)),D('d7','c7','Gói cơ bản','s5',12e6,day(-5),day(-18),day(-6)),D('d8','c8','Tư vấn triển khai','s1',15e6,day(21),day(-2)),D('d9','c6','Mở rộng chi nhánh','s4',8e7,day(-4),day(-30),day(-4))];
+const A=(id,cid,did,type,date,note,next,by)=>({id,cid,did,type,date,note,next,by});
+let acts=[A('a1','c1','d1','t_call',day(-1),'Gọi tư vấn, khách hẹn xem lại báo giá',day(0),'u2'),A('a2','c3','d3','t_meet',day(-5),'Gặp ở quán cà phê, gửi hồ sơ công ty',day(-2),'u2'),A('a3','c4','d4','t_msg',day(-2),'Khách xác nhận đặt hoa qua Zalo',day(7),'u2'),A('a4','c2','d2','t_mail',day(-8),'Gửi báo giá lần 2',day(-4),'u3'),A('a5','c5','d5','t_call',day(-2),'Khách hỏi thêm về bảo hành',day(1),'u3'),A('a6','c6','d6','t_meet',day(-4),'Họp với phòng mua hàng',day(0),'u4'),A('a7','c8','d8','t_call',day(0),'Gọi lần đầu, khách cần tài liệu',day(3),'u3'),A('a8','c1',null,'t_msg',day(-10),'Kết bạn Zalo, gửi catalogue',day(-7),'u2'),A('a9','c7','d7','t_call',day(-6),'Khách chọn bên khác','','u4')];
+let seq=100;const nid=p=>p+(++seq);
+
+const S={me:null,view:'login',id:null,cid:null,q:'',src:'',stage:'',trFrom:'u2',imp:null,back:null};
+const me=()=>users.find(u=>u.id===S.me);
+const isAdmin=()=>me()?.role==='admin';
+const uname=id=>users.find(u=>u.id===id)?.name||'';
+const cust=id=>custs.find(c=>c.id===id);
+const visC=()=>isAdmin()?custs:custs.filter(c=>c.owner===S.me);
+const visD=()=>{const ids=new Set(visC().map(c=>c.id));return deals.filter(d=>ids.has(d.cid))};
+const lastDealAct=d=>acts.filter(a=>a.did===d.id).reduce((m,a)=>a.date>m?a.date:m,d.created);
+const staleDays=d=>['s4','s5'].includes(d.stage)?0:Math.max(0,diff(lastDealAct(d),TODAY));
+const isStale=d=>staleDays(d)>3;
+const lastAct=cid=>acts.filter(a=>a.cid===cid).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id))[0];
+const tasks=()=>visC().map(c=>({c,a:lastAct(c.id)})).filter(x=>x.a&&x.a.next&&x.a.next<=TODAY).sort((x,y)=>x.a.next.localeCompare(y.a.next));
+const pill=s=>`<span class="pill ${s}">${t(s)}</span>`;
+const staleP=d=>isStale(d)?` <span class="pill red">${t('stale',{n:staleDays(d)})}</span>`:'';
+const opt=(arr,sel,lab=x=>t(x))=>arr.map(v=>`<option value="${esc(v)}"${v===sel?' selected':''}>${esc(lab(v))}</option>`).join('');
+const staffList=()=>users.filter(u=>u.role==='staff');
+
+function toast(m){const e=document.getElementById('toast');e.textContent=m;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',3200)}
+function ask(m,yes,fn){document.getElementById('dlgMsg').textContent=m;const y=document.getElementById('dlgYes'),n=document.getElementById('dlgNo'),d=document.getElementById('dlg');y.textContent=yes;n.textContent=t('cancel');d.style.display='flex';y.onclick=()=>{d.style.display='none';fn()};n.onclick=()=>d.style.display='none';y.focus()}
+function go(view,id,extra){S.view=view;S.id=id??null;Object.assign(S,extra||{});render();window.scrollTo(0,0)}
+
+const NAV=()=>isAdmin()?[['dash','nav_dash'],['customers','nav_cust'],['deals','nav_deals'],['staff','nav_staff'],['transfer','nav_transfer'],['import','nav_import']]:[['home','nav_home'],['customers','nav_cust'],['deals','nav_deals']];
+const SECTION={dash:'dash',home:'home',customers:'customers',custForm:'customers',custDetail:'customers',dealForm:'customers',actForm:'customers',deals:'deals',staff:'staff',staffDetail:'staff',transfer:'transfer',import:'import'};
+
+function shell(body){
+  const sec=SECTION[S.view];
+  return `<div class="app" id="app"><aside><div class="brand"><i></i>${t('app')}</div>${NAV().map(([v,k])=>`<button data-go="${v}" class="${sec===v?'on':''}">${t(k)}</button>`).join('')}<div class="who">${esc(me().name)} · ${t(isAdmin()?'role_admin':'role_staff')}<br>${esc(me().email)}</div></aside><div class="scrim" data-act="close"></div>
+  <div><header><button class="ham" data-act="menu" aria-label="${t('menu')}">☰</button><span class="proto">${t('proto')}</span><span class="sp"></span><button data-act="lang">${t('lang')}</button><button data-act="logout">${t('logout')}</button></header><main><div class="proto">${t('proto')}</div>${body}</main></div></div>`;
+}
+
+const V={};
+V.login=()=>`<div class="login"><div class="lside"><h1>${t('app')}</h1><p>${t('login_side')}</p><div class="pipe">${[['s1',90],['s2',70],['s3',45,1],['s4',28]].map(([s,w,h])=>`<div><b style="width:${w}%" class="${h?'hot':''}"></b>${t(s)}</div>`).join('')}</div></div>
+<form class="lform" id="loginF"><div class="row" style="margin-bottom:24px"><h2 style="margin:0">${t('login_t')}</h2><span class="sp"></span><button type="button" data-act="lang">${t('lang')}</button></div>
+<div class="f"><label for="le">${t('email')}</label><input id="le" type="email" value="lan@congty.vn" autocomplete="off"></div>
+<div class="f"><label for="lp">${t('pass')}</label><input id="lp" type="password" value="matkhau"></div>
+<p class="mute">${t('login_hint')}</p>
+<div style="display:grid;gap:10px"><button type="button" class="pri" data-login="u1">${t('as_admin')}</button><button type="button" data-login="u2">${t('as_staff')}</button></div>
+<p><button type="button" class="link" data-act="forgot">${t('forgot')}</button></p></form></div>`;
+
+V.home=()=>{const tk=tasks(),st=visD().filter(isStale).sort((a,b)=>staleDays(b)-staleDays(a));
+return `<div class="head"><h1>${t('hello',{n:esc(me().name)})}</h1></div><div class="cards">
+<div class="box"><h2>${t('today_tasks')} <span class="pill">${tk.length}</span></h2>${tk.length?tk.map(({c,a})=>{const late=diff(a.next,TODAY);return `<div class="item" data-go="custDetail" data-id="${c.id}"><div class="sp"><div class="t">${esc(c.name)}</div><div class="mute">${t(a.type)} · ${esc(a.note)}</div></div>${late>0?`<span class="pill red">${t('overdue',{n:late})}</span>`:`<span class="pill">${t('due_today')}</span>`}</div>`}).join(''):`<p class="mute">${t('no_tasks')}</p>`}</div>
+<div class="box"><h2>${t('my_stale')} <span class="pill red">${st.length}</span></h2>${st.length?st.map(d=>`<div class="item" data-go="custDetail" data-id="${d.cid}"><div class="sp"><div class="t">${esc(d.name)}</div><div class="mute">${esc(cust(d.cid).name)} · ${t(d.stage)}</div></div><span class="pill red">${t('stale',{n:staleDays(d)})}</span></div>`).join(''):`<p class="mute">${t('no_stale')}</p>`}</div></div>`};
+
+V.dash=()=>{const all=deals,mx=Math.max(...STAGES.map(s=>all.filter(d=>d.stage===s).reduce((m,d)=>m+d.value,0)),1);const mon=TODAY.slice(0,7);const st=all.filter(isStale).sort((a,b)=>staleDays(b)-staleDays(a));const open=all.filter(d=>['s1','s2','s3'].includes(d.stage)).reduce((m,d)=>m+d.value,0);
+return `<div class="head"><h1>${t('dash_t')}</h1></div>
+<div class="cards stats" style="margin-bottom:20px"><div class="box tint"><div class="mute">${t('open_v')}</div><div class="big">${money(open)}</div></div><div class="box tint"><div class="mute">${t('won_v')} · ${t('month_res')}</div><div class="big" style="color:var(--ok)">${money(all.filter(d=>d.stage==='s4'&&d.upd.slice(0,7)===mon).reduce((m,d)=>m+d.value,0))}</div></div><div class="box tint"><div class="mute">${t('team_stale')}</div><div class="big" style="color:var(--red)">${st.length}</div></div></div>
+<div class="cards"><div class="box"><h2>${t('pipe')}</h2>${STAGES.map(s=>{const ds_=all.filter(d=>d.stage===s),v=ds_.reduce((m,d)=>m+d.value,0);return `<div class="bar"><span>${t(s)} · <b>${ds_.length}</b></span><span class="track"><span class="fill ${s}" style="width:${v/mx*100}%"></span></span><span>${money(v)}</span></div>`}).join('')}</div>
+<div class="box"><h2>${t('team_stale')}</h2>${st.length?st.map(d=>`<div class="item" data-go="custDetail" data-id="${d.cid}"><div class="sp"><div class="t">${esc(d.name)}</div><div class="mute">${esc(cust(d.cid).name)} · ${esc(uname(cust(d.cid).owner))}</div></div><span class="pill red">${t('stale',{n:staleDays(d)})}</span></div>`).join(''):`<p class="mute">${t('no_stale')}</p>`}</div>
+<div class="box"><h2>${t('month_res')}</h2><table class="stack"><thead><tr><th>${t('staff')}</th><th>${t('won_n')}</th><th>${t('won_v')}</th></tr></thead><tbody>${staffList().map(u=>{const w=all.filter(d=>d.stage==='s4'&&d.upd.slice(0,7)===mon&&cust(d.cid)?.owner===u.id);return `<tr class="go" data-go="staffDetail" data-id="${u.id}"><td>${esc(u.name)}</td><td>${w.length}</td><td>${money(w.reduce((m,d)=>m+d.value,0))}</td></tr>`}).join('')}</tbody></table></div></div>`};
+
+const custRows=()=>{const q=S.q.toLowerCase(),qn=norm(S.q);const list=visC().filter(c=>(!q||c.name.toLowerCase().includes(q)||(qn&&c.phone.includes(qn)))&&(!S.src||c.src===S.src));
+return list.length?list.map(c=>{const a=lastAct(c.id);return `<tr class="go" data-go="custDetail" data-id="${c.id}"><td><b>${esc(c.name)}</b></td><td>${esc(c.phone)}</td><td>${t(c.src)}</td>${isAdmin()?`<td>${esc(uname(c.owner))}</td>`:''}<td>${a?fd(a.date)+' · '+t(a.type):t('none')}</td></tr>`}).join(''):`<tr><td colspan="5" class="mute">${t('no_cust')}</td></tr>`};
+V.customers=()=>`<div class="head"><h1>${t('nav_cust')}</h1><span class="sp"></span><button class="pri" data-go="custForm">${t('add_cust')}</button></div>
+<div class="row" style="margin-bottom:14px"><input id="q" style="flex:2 1 240px" placeholder="${t('search')}" value="${esc(S.q)}"><select id="srcF" style="flex:1 1 160px"><option value="">${t('all_src')}</option>${opt(SRC,S.src)}</select></div>
+<table class="stack"><thead><tr><th>${t('name')}</th><th>${t('phone')}</th><th>${t('source')}</th>${isAdmin()?`<th>${t('owner')}</th>`:''}<th>${t('last_act')}</th></tr></thead><tbody id="rows">${custRows()}</tbody></table>`;
+
+V.custForm=()=>{const c=S.id?cust(S.id):{name:'',phone:'',email:'',zalo:'',addr:'',src:'src_fb',owner:S.me==='u1'?'u2':S.me,note:''};
+return `<p><button class="link" data-go="${S.id?'custDetail':'customers'}" data-id="${S.id||''}">← ${t('back')}</button></p><div class="head"><h1>${t(S.id?'edit_cust':'new_cust')}</h1></div>
+<form id="custF" class="box" style="max-width:820px"><div class="grid2">
+<div class="f"><label for="cn">${t('name')} · ${t('req')}</label><input id="cn" required value="${esc(c.name)}"></div>
+<div class="f"><label for="cp">${t('phone')} · ${t('req')}</label><input id="cp" required inputmode="tel" value="${esc(c.phone)}"><div class="err" id="dupMsg"></div></div>
+<div class="f"><label for="ce">${t('email')}</label><input id="ce" type="email" value="${esc(c.email)}"></div>
+<div class="f"><label for="cz">${t('zalo')}</label><input id="cz" value="${esc(c.zalo)}"></div>
+<div class="f"><label for="ca">${t('addr')}</label><input id="ca" value="${esc(c.addr)}"></div>
+<div class="f"><label for="cs">${t('source')}</label><select id="cs">${opt(SRC,c.src)}</select></div>
+${isAdmin()?`<div class="f"><label for="co">${t('owner')}</label><select id="co">${opt(staffList().map(u=>u.id),c.owner,uname)}</select></div>`:''}
+</div><div class="f"><label for="cnote">${t('note')}</label><textarea id="cnote">${esc(c.note)}</textarea></div>
+<div class="row"><span class="sp"></span><button type="button" data-go="${S.id?'custDetail':'customers'}" data-id="${S.id||''}">${t('cancel')}</button><button class="pri" id="custSave">${t('save')}</button></div></form>`};
+
+V.custDetail=()=>{const c=cust(S.id);if(!c)return V.customers();const ds_=deals.filter(d=>d.cid===c.id),as=acts.filter(a=>a.cid===c.id).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+return `<p><button class="link" data-go="customers">← ${t('nav_cust')}</button></p><div class="head"><div><h1>${esc(c.name)}</h1><div class="mute">${t('owner')}: ${esc(uname(c.owner))}</div></div><span class="sp"></span><button class="pri" data-go="actForm" data-cid="${c.id}">${t('log_act')}</button><button data-go="dealForm" data-cid="${c.id}">${t('add_deal')}</button><button data-go="custForm" data-id="${c.id}">${t('edit')}</button>${isAdmin()?`<button class="dang" data-act="delC" data-id="${c.id}">${t('del')}</button>`:''}</div>
+<div class="box tint" style="margin-bottom:20px"><div class="grid2">${[['phone',c.phone],['zalo',c.zalo],['email',c.email],['addr',c.addr],['source',t(c.src)],['note',c.note]].map(([k,v])=>`<div class="f"><label>${t(k)}</label>${esc(v)||'<span class="mute">—</span>'}</div>`).join('')}</div></div>
+<div class="cards"><div class="box"><h2>${t('deals_of')}</h2>${ds_.length?ds_.map(d=>`<div class="item" data-go="dealForm" data-id="${d.id}" data-cid="${c.id}"><div class="sp"><div class="t">${esc(d.name)}</div><div class="mute">${money(d.value)} · ${t('close')}: ${fd(d.close)}</div><div style="margin-top:4px">${pill(d.stage)}${staleP(d)}</div></div><span aria-hidden="true">›</span></div>`).join(''):`<p class="mute">${t('no_deals')}</p>`}</div>
+<div class="box"><h2>${t('history')}</h2>${as.length?`<div class="tl">${as.map(a=>`<div><b>${t(a.type)}</b> · ${fd(a.date)} · <span class="mute">${esc(uname(a.by))}</span>${a.did?` · <span class="mute">${esc(deals.find(d=>d.id===a.did)?.name)}</span>`:''}<br>${esc(a.note)}${a.next?`<br><span class="pill${a.next<TODAY?' red':''}">${t('next_contact',{d:fd(a.next)})}</span>`:''}</div>`).join('')}</div>`:`<p class="mute">${t('no_acts')}</p>`}</div></div>`};
+
+V.dealForm=()=>{const d=S.id?deals.find(x=>x.id===S.id):{name:'',stage:'s1',value:'',close:day(30)};const c=cust(S.cid);
+return `<p><button class="link" data-go="custDetail" data-id="${c.id}">← ${esc(c.name)}</button></p><div class="head"><h1>${t(S.id?'edit_deal':'new_deal')}</h1></div>
+<form id="dealF" class="box" style="max-width:820px"><div class="f"><label>${t('customer')}</label><b>${esc(c.name)}</b></div>
+<div class="f"><label for="dn">${t('deal_name')} · ${t('req')}</label><input id="dn" required value="${esc(d.name)}"></div>
+<div class="f"><label>${t('stage')}</label><div class="seg">${STAGES.map(s=>`<input type="radio" name="st" id="st_${s}" value="${s}"${d.stage===s?' checked':''}><label for="st_${s}">${t(s)}</label>`).join('')}</div></div>
+<div class="grid2"><div class="f"><label for="dv">${t('value')}</label><input id="dv" inputmode="numeric" value="${d.value?new Intl.NumberFormat('vi-VN').format(d.value):''}"></div>
+<div class="f"><label for="dc">${t('close')}</label><input id="dc" type="date" value="${esc(d.close)}"></div></div>
+<div class="row"><span class="sp"></span><button type="button" data-go="custDetail" data-id="${c.id}">${t('cancel')}</button><button class="pri">${t('save')}</button></div></form>`};
+
+V.actForm=()=>{const c=cust(S.cid),ds_=deals.filter(d=>d.cid===c.id&&!['s4','s5'].includes(d.stage));
+return `<p><button class="link" data-go="custDetail" data-id="${c.id}">← ${esc(c.name)}</button></p><div class="head"><h1>${t('new_act')}</h1></div>
+<form id="actF" class="box" style="max-width:820px"><div class="f"><label>${t('customer')}</label><b>${esc(c.name)}</b></div>
+<div class="f"><label>${t('act_type')}</label><div class="seg">${TYPES.map((k,i)=>`<input type="radio" name="ty" id="ty_${k}" value="${k}"${i===0?' checked':''}><label for="ty_${k}">${t(k)}</label>`).join('')}</div></div>
+<div class="grid2"><div class="f"><label for="ad">${t('act_date')}</label><input id="ad" type="date" value="${TODAY}"></div>
+<div class="f"><label for="an2">${t('act_next')}</label><input id="an2" type="date" value="${day(3)}"></div>
+<div class="f"><label for="adl">${t('act_deal')}</label><select id="adl"><option value="">${t('no_deal_opt')}</option>${opt(ds_.map(d=>d.id),ds_[0]?.id,id=>deals.find(d=>d.id===id).name)}</select></div></div>
+<div class="f"><label for="anote">${t('act_note')} · ${t('req')}</label><textarea id="anote" required></textarea></div>
+<div class="row"><span class="sp"></span><button type="button" data-go="custDetail" data-id="${c.id}">${t('cancel')}</button><button class="pri">${t('save')}</button></div></form>`};
+
+V.deals=()=>{const list=visD().filter(d=>!S.stage||d.stage===S.stage).sort((a,b)=>staleDays(b)-staleDays(a));
+return `<div class="head"><h1>${t('nav_deals')}</h1></div><div class="chips">${['',...STAGES].map(s=>`<button data-act="stage" data-s="${s}" class="${S.stage===s?'on':''}">${s?t(s):t('all')} (${visD().filter(d=>!s||d.stage===s).length})</button>`).join('')}</div>
+<table class="stack"><thead><tr><th>${t('deal_name')}</th><th>${t('customer')}</th><th>${t('stage')}</th>${isAdmin()?`<th>${t('owner')}</th>`:''}<th>${t('value')}</th><th>${t('close')}</th></tr></thead><tbody>${list.map(d=>{const c=cust(d.cid);return `<tr class="go" data-go="dealForm" data-id="${d.id}" data-cid="${c.id}"><td><b>${esc(d.name)}</b>${staleP(d)}</td><td>${esc(c.name)}</td><td>${pill(d.stage)}</td>${isAdmin()?`<td>${esc(uname(c.owner))}</td>`:''}<td>${money(d.value)}</td><td>${fd(d.close)}</td></tr>`}).join('')}</tbody></table>`};
+
+V.staff=()=>`<div class="head"><h1>${t('staff_t')}</h1></div>
+<table class="stack" style="margin-bottom:28px"><thead><tr><th>${t('full_name')}</th><th>${t('email')}</th><th>${t('role')}</th><th>${t('cust_n')}</th><th>${t('status')}</th><th></th></tr></thead><tbody>${users.map(u=>`<tr><td>${u.role==='staff'?`<button class="link" data-go="staffDetail" data-id="${u.id}"><b>${esc(u.name)}</b></button>`:`<b>${esc(u.name)}</b>`}</td><td>${esc(u.email)}</td><td>${t(u.role==='admin'?'role_admin':'role_staff')}</td><td>${u.role==='staff'?custs.filter(c=>c.owner===u.id).length:''}</td><td>${u.active?`<span class="pill s4">${t('active')}</span>`:`<span class="pill red">${t('locked')}</span>`}</td><td>${u.role==='staff'?`<button data-act="lockU" data-id="${u.id}">${t(u.active?'lock':'unlock')}</button>`:''}</td></tr>`).join('')}</tbody></table>
+<form id="userF" class="box" style="max-width:820px"><h2>${t('create_acc')}</h2><div class="grid2"><div class="f"><label for="un">${t('full_name')}</label><input id="un" required value="Ngọc"></div><div class="f"><label for="ue">${t('email')}</label><input id="ue" type="email" required value="ngoc@congty.vn"></div></div><div class="row"><span class="sp"></span><button class="pri">${t('create_acc')}</button></div></form>`;
+
+V.staffDetail=()=>{const u=users.find(x=>x.id===S.id);const list=custs.filter(c=>c.owner===u.id);
+return `<p><button class="link" data-go="staff">← ${t('staff_t')}</button></p><div class="head"><div><h1>${t('cust_of',{n:esc(u.name)})}</h1><div class="mute">${esc(u.email)} · ${list.length}</div></div><span class="sp"></span><button data-go="transfer" data-from="${u.id}">${t('nav_transfer')}</button></div>
+<table class="stack"><thead><tr><th>${t('name')}</th><th>${t('phone')}</th><th>${t('nav_deals')}</th><th>${t('last_act')}</th></tr></thead><tbody>${list.map(c=>{const a=lastAct(c.id),ds_=deals.filter(d=>d.cid===c.id);return `<tr class="go" data-go="custDetail" data-id="${c.id}"><td><b>${esc(c.name)}</b></td><td>${esc(c.phone)}</td><td>${ds_.map(d=>pill(d.stage)+staleP(d)).join(' ')||t('none')}</td><td>${a?fd(a.date)+' · '+t(a.type):t('none')}</td></tr>`}).join('')||`<tr><td class="mute">${t('no_cust')}</td></tr>`}</tbody></table>`};
+
+V.transfer=()=>{const list=custs.filter(c=>c.owner===S.trFrom);const to=staffList().filter(u=>u.id!==S.trFrom&&u.active);
+return `<div class="head"><h1>${t('tr_t')}</h1></div><form id="trF" class="box" style="max-width:820px"><div class="grid2"><div class="f"><label for="trf">${t('tr_from')}</label><select id="trf">${opt(staffList().map(u=>u.id),S.trFrom,uname)}</select></div><div class="f"><label for="trt">${t('tr_to')}</label><select id="trt">${opt(to.map(u=>u.id),to[0]?.id,uname)}</select></div></div>
+<label>${t('tr_pick')}</label>${list.map(c=>`<label class="item" style="color:var(--ink);font-size:16px;margin:0"><input type="checkbox" name="tc" value="${c.id}" style="width:22px;min-height:22px"> <span class="sp">${esc(c.name)} <span class="mute">${esc(c.phone)}</span></span></label>`).join('')||`<p class="mute">${t('no_cust')}</p>`}
+<div class="row" style="margin-top:14px"><span class="sp"></span><button class="pri" id="trBtn" disabled>${t('tr_btn',{n:0})}</button></div></form>`};
+
+const IMP_COLS=['Tên khách hàng*','Số điện thoại*','Email','Zalo','Địa chỉ','Nguồn khách','Email nhân viên phụ trách*','Ghi chú'];
+const IMP_DEMO=[['Vũ Thị Mai','0905 555 401','mai.vu@gmail.com','0905555401','Hội An, Quảng Nam','Facebook','lan@congty.vn','Hỏi giá gói nâng cao'],['Công ty TNHH Đại Lộc','+84 28 555 1402','info@dailoc.vn','','Q3, TP.HCM','Giới thiệu','hung@congty.vn',''],['','0915555403','','','Huế','Website','lan@congty.vn','Không có tên'],['Nguyễn Văn An (bản trùng)','090.555.1234','','','TP.HCM','Facebook','tuan@congty.vn',''],['Hoàng Gia Huy','0965555405','huy.hg@gmail.com','','Vinh, Nghệ An','Gặp trực tiếp','khoa@congty.vn',''],['Trường Mầm Non Ánh Dương','0255555406','','','Quảng Ngãi','Khác','tuan@congty.vn','Cần báo giá trước Tết']];
+const srcOf=s=>({'Facebook':'src_fb','Giới thiệu':'src_ref','Gặp trực tiếp':'src_meet','Website':'src_web'})[s]||'src_other';
+const checkRow=r=>{if(!r[0].trim())return 'e_name';const p=norm(r[1]);if(custs.some(c=>c.phone===p))return 'e_dup';if(!users.some(u=>u.email===r[6]&&u.role==='staff'))return 'e_owner';return ''};
+V.import=()=>{const rows=S.imp;const ok=rows?rows.filter(r=>!checkRow(r)).length:0;
+return `<div class="head"><h1>${t('im_t')}</h1></div>
+<div class="box" style="margin-bottom:16px"><h2>${t('im_s1')}</h2><div class="scroll"><table><thead><tr>${IMP_COLS.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody><tr>${IMP_DEMO[0].map(v=>`<td>${esc(v)}</td>`).join('')}</tr></tbody></table></div><p><button data-act="tpl">${t('im_tpl')}</button></p></div>
+<div class="box" style="margin-bottom:16px"><h2>${t('im_s2')}</h2><div class="row"><input type="file" accept=".xlsx,.xls,.csv" id="impFile" style="flex:1 1 220px"><button class="pri" data-act="demo">${t('im_demo')}</button></div></div>
+${rows?`<div class="box"><h2>${t('im_s3')}</h2><table class="stack"><thead><tr><th>${t('row')}</th><th>${t('name')}</th><th>${t('phone')}</th><th>${t('owner')}</th><th>${t('result')}</th></tr></thead><tbody>${rows.map((r,i)=>{const e=checkRow(r);return `<tr><td>${i+2}</td><td>${esc(r[0])||'—'}</td><td>${esc(r[1])}</td><td>${esc(r[6])}</td><td>${e?`<span class="pill red">${t(e)}</span>`:`<span class="pill s4">${t('im_ok')}</span>`}</td></tr>`}).join('')}</tbody></table><div class="row" style="margin-top:14px"><span class="sp"></span><button class="pri" data-act="doImp"${ok?'':' disabled'}>${t('im_btn',{n:ok})}</button></div></div>`:''}`};
+
+function render(){
+  document.documentElement.lang=lang;
+  const r=document.getElementById('root');
+  if(!S.me){r.innerHTML=V.login();return}
+  r.innerHTML=shell((V[S.view]||V.home)());
+}
+
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-go],[data-act],[data-login]');if(!el)return;
+  if(el.dataset.login){S.me=el.dataset.login;go(isAdmin()?'dash':'home');return}
+  if(el.dataset.go){if(el.tagName==='BUTTON'&&el.closest('form')&&el.type!=='button')return;const ex={};if(el.dataset.cid)ex.cid=el.dataset.cid;if(el.dataset.from)ex.trFrom=el.dataset.from;go(el.dataset.go,el.dataset.id||null,ex);return}
+  const a=el.dataset.act;
+  if(a==='lang'){lang=lang==='vi'?'en':'vi';try{localStorage.setItem('crm-lang',lang)}catch(x){}render()}
+  else if(a==='logout'){S.me=null;S.view='login';render()}
+  else if(a==='forgot')toast(t('forgot_msg'));
+  else if(a==='menu')document.getElementById('app').classList.toggle('open');
+  else if(a==='close')document.getElementById('app').classList.remove('open');
+  else if(a==='stage'){S.stage=el.dataset.s;render()}
+  else if(a==='delC'){const c=cust(el.dataset.id);ask(t('del_q',{c:c.name}),t('del'),()=>{custs=custs.filter(x=>x.id!==c.id);const dids=new Set(deals.filter(d=>d.cid===c.id).map(d=>d.id));deals=deals.filter(d=>!dids.has(d.id));acts=acts.filter(x=>x.cid!==c.id);toast(t('deleted'));go('customers')})}
+  else if(a==='lockU'){const u=users.find(x=>x.id===el.dataset.id);u.active=!u.active;render()}
+  else if(a==='tpl')toast(t('im_tpl_msg'));
+  else if(a==='demo'){S.imp=IMP_DEMO.map(r=>r.slice());render()}
+  else if(a==='doImp'){let n=0;S.imp.forEach(r=>{if(checkRow(r))return;const p=norm(r[1]);custs.push({id:nid('c'),name:r[0],phone:p,email:r[2],zalo:norm(r[3]),addr:r[4],src:srcOf(r[5]),owner:users.find(u=>u.email===r[6]).id,note:r[7]});n++});S.imp=null;toast(t('im_done',{n}));go('customers')}
+});
+
+document.addEventListener('input',e=>{
+  const id=e.target.id;
+  if(id==='q'){S.q=e.target.value;document.getElementById('rows').innerHTML=custRows()}
+  else if(id==='cp'){const p=norm(e.target.value),d=custs.find(c=>c.phone===p&&c.id!==S.id&&p);const m=document.getElementById('dupMsg');m.textContent=d?t('dup',{c:isAdmin()||d.owner===S.me?d.name:'***',o:uname(d.owner)}):'';document.getElementById('custSave').disabled=!!d}
+  else if(id==='dv'){const n=e.target.value.replace(/\D/g,'');e.target.value=n?new Intl.NumberFormat('vi-VN').format(+n):''}
+});
+document.addEventListener('change',e=>{
+  const id=e.target.id;
+  if(id==='srcF'){S.src=e.target.value;document.getElementById('rows').innerHTML=custRows()}
+  else if(id==='trf'){S.trFrom=e.target.value;render()}
+  else if(id==='impFile'&&e.target.files.length){S.imp=IMP_DEMO.map(r=>r.slice());render()}
+  if(e.target.name==='tc'||id==='trt'){const n=document.querySelectorAll('input[name=tc]:checked').length,b=document.getElementById('trBtn');if(b){b.textContent=t('tr_btn',{n});b.disabled=!n}}
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();const f=e.target.id,v=id=>document.getElementById(id)?.value??'';
+  if(f==='custF'){const p=norm(v('cp'));if(custs.some(c=>c.phone===p&&c.id!==S.id))return;const data={name:v('cn').trim(),phone:p,email:v('ce'),zalo:norm(v('cz')),addr:v('ca'),src:v('cs'),note:v('cnote')};if(isAdmin())data.owner=v('co');
+    if(S.id)Object.assign(cust(S.id),data);else{data.id=nid('c');if(!data.owner)data.owner=S.me;custs.push(data);S.id=data.id}toast(t('saved'));go('custDetail',S.id)}
+  else if(f==='dealF'){const st=document.querySelector('input[name=st]:checked').value,data={name:v('dn').trim(),stage:st,value:+v('dv').replace(/\D/g,'')||0,close:v('dc'),upd:TODAY};
+    if(S.id)Object.assign(deals.find(d=>d.id===S.id),data);else deals.push({id:nid('d'),cid:S.cid,created:TODAY,...data});toast(t('saved'));go('custDetail',S.cid)}
+  else if(f==='actF'){acts.push({id:nid('a'),cid:S.cid,did:v('adl')||null,type:document.querySelector('input[name=ty]:checked').value,date:v('ad')||TODAY,note:v('anote').trim(),next:v('an2'),by:S.me});toast(t('saved'));go('custDetail',S.cid)}
+  else if(f==='userF'){const n=v('un').trim();users.push({id:nid('u'),name:n,email:v('ue').trim(),role:'staff',active:true});toast(t('acc_made',{n}));render()}
+  else if(f==='trF'){const ids=[...document.querySelectorAll('input[name=tc]:checked')].map(x=>x.value),to=v('trt');custs.forEach(c=>{if(ids.includes(c.id))c.owner=to});toast(t('tr_done',{n:ids.length,o:uname(to)}));render()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.getElementById('dlg').style.display='none';document.getElementById('app')?.classList.remove('open')}});
+render();
+}
+</script>
+</body>
+</html>

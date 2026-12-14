@@ -1,0 +1,648 @@
+{
+  "color": {
+    "primary": {
+      "$value": "#0F766E",
+      "$type": "color",
+      "$description": "Hành động chính",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "primary-hover": {
+      "$value": "#115E59",
+      "$type": "color",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "primary-soft": {
+      "$value": "#E6F4F2",
+      "$type": "color",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "primary-soft-text": {
+      "$value": "#0F5F58",
+      "$type": "color",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "sidebar": {
+      "$value": "#0F2925",
+      "$type": "color",
+      "$description": "Khung điều hướng",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "sidebar-active": {
+      "$value": "#1E4A44",
+      "$type": "color",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "sidebar-text": {
+      "$value": "#C9DAD7",
+      "$type": "color",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "brand-mark": {
+      "$value": "#2DD4BF",
+      "$type": "color",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "background": {
+      "$value": "#F6F7F9",
+      "$type": "color",
+      "$description": "Nền trang",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "surface": {
+      "$value": "#FFFFFF",
+      "$type": "color",
+      "$description": "Thẻ, bảng, form",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "surface-subtle": {
+      "$value": "#F9FAFB",
+      "$type": "color",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "text-primary": {
+      "$value": "#17202A",
+      "$type": "color",
+      "$description": "Chữ chính",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "text-muted": {
+      "$value": "#5A6472",
+      "$type": "color",
+      "$description": "Chữ phụ",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "border": {
+      "$value": "#E3E6EA",
+      "$type": "color",
+      "$description": "Đường kẻ",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "border-control": {
+      "$value": "#D0D5DD",
+      "$type": "color",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "danger": {
+      "$value": "#B42318",
+      "$type": "color",
+      "$description": "Trễ hẹn, lỗi, xóa",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "danger-soft": {
+      "$value": "#FDECEA",
+      "$type": "color",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "danger-tint": {
+      "$value": "#FFF6F5",
+      "$type": "color",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "stale": {
+      "$value": "#9A4A06",
+      "$type": "color",
+      "$description": "Deal nằm im",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "stale-soft": {
+      "$value": "#FEF3E2",
+      "$type": "color",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "stale-border": {
+      "$value": "#F5C98B",
+      "$type": "color",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "success": {
+      "$value": "#166534",
+      "$type": "color",
+      "$description": "Chốt, hợp lệ",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "success-soft": {
+      "$value": "#E7F6EC",
+      "$type": "color",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "stage-new-bg": {
+      "$value": "#F2F4F7",
+      "$type": "color",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "stage-new-text": {
+      "$value": "#475467",
+      "$type": "color",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "stage-quoted-bg": {
+      "$value": "#EAF1FF",
+      "$type": "color",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "stage-quoted-text": {
+      "$value": "#1D4ED8",
+      "$type": "color",
+      "$description": "Giai đoạn báo giá",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    },
+    "stage-negotiating-bg": {
+      "$value": "#F3EEFF",
+      "$type": "color",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "stage-negotiating-text": {
+      "$value": "#5B21B6",
+      "$type": "color",
+      "$description": "Giai đoạn thương lượng",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter",
+          "confidence": "high"
+        }
+      }
+    }
+  },
+  "typography": {
+    "font-family": {
+      "page-title": {
+        "$value": "Be Vietnam Pro, system-ui, sans-serif",
+        "$type": "fontFamily",
+        "$description": "Tiêu đề trang",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      }
+    },
+    "font-size": {
+      "page-title": {
+        "$value": "24px",
+        "$type": "dimension",
+        "$description": "Tiêu đề trang",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "card-title": {
+        "$value": "16px",
+        "$type": "dimension",
+        "$description": "Tiêu đề thẻ",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "body": {
+        "$value": "14px",
+        "$type": "dimension",
+        "$description": "Nội dung, ô bảng",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "body-mobile-input": {
+        "$value": "16px",
+        "$type": "dimension",
+        "$description": "Ô nhập trên điện thoại (16px để iPhone không tự phóng to)",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "secondary": {
+        "$value": "13px",
+        "$type": "dimension",
+        "$description": "SĐT, ngày, ghi chú",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "label": {
+        "$value": "12px",
+        "$type": "dimension",
+        "$description": "Nhãn trạng thái",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "metric": {
+        "$value": "28px",
+        "$type": "dimension",
+        "$description": "Số trên thẻ số liệu",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      }
+    },
+    "font-weight": {
+      "page-title": {
+        "$value": 700,
+        "$type": "fontWeight",
+        "$description": "Tiêu đề trang",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "card-title": {
+        "$value": 700,
+        "$type": "fontWeight",
+        "$description": "Tiêu đề thẻ",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "body": {
+        "$value": 400,
+        "$type": "fontWeight",
+        "$description": "Nội dung, ô bảng",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "body-mobile-input": {
+        "$value": 400,
+        "$type": "fontWeight",
+        "$description": "Ô nhập trên điện thoại (16px để iPhone không tự phóng to)",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "secondary": {
+        "$value": 400,
+        "$type": "fontWeight",
+        "$description": "SĐT, ngày, ghi chú",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "label": {
+        "$value": 600,
+        "$type": "fontWeight",
+        "$description": "Nhãn trạng thái",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "metric": {
+        "$value": 700,
+        "$type": "fontWeight",
+        "$description": "Số trên thẻ số liệu",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      }
+    },
+    "line-height": {
+      "page-title": {
+        "$value": 1.25,
+        "$type": "number",
+        "$description": "Tiêu đề trang",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "card-title": {
+        "$value": 1.3,
+        "$type": "number",
+        "$description": "Tiêu đề thẻ",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "body": {
+        "$value": 1.5,
+        "$type": "number",
+        "$description": "Nội dung, ô bảng",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "body-mobile-input": {
+        "$value": 1.45,
+        "$type": "number",
+        "$description": "Ô nhập trên điện thoại (16px để iPhone không tự phóng to)",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "secondary": {
+        "$value": 1.45,
+        "$type": "number",
+        "$description": "SĐT, ngày, ghi chú",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "label": {
+        "$value": 1.5,
+        "$type": "number",
+        "$description": "Nhãn trạng thái",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      },
+      "metric": {
+        "$value": 1.2,
+        "$type": "number",
+        "$description": "Số trên thẻ số liệu",
+        "$extensions": {
+          "anydesign": {
+            "source": "design.md frontmatter"
+          }
+        }
+      }
+    }
+  },
+  "spacing": {
+    "base": {
+      "$value": "4px",
+      "$type": "dimension",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "4": {
+      "$value": "4px",
+      "$type": "dimension",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "8": {
+      "$value": "8px",
+      "$type": "dimension",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "12": {
+      "$value": "12px",
+      "$type": "dimension",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "16": {
+      "$value": "16px",
+      "$type": "dimension",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "20": {
+      "$value": "20px",
+      "$type": "dimension",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "24": {
+      "$value": "24px",
+      "$type": "dimension",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "32": {
+      "$value": "32px",
+      "$type": "dimension",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "48": {
+      "$value": "48px",
+      "$type": "dimension",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    }
+  },
+  "radius": {
+    "control": {
+      "$value": "8px",
+      "$type": "dimension",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "card": {
+      "$value": "12px",
+      "$type": "dimension",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "mobile-cta": {
+      "$value": "12px",
+      "$type": "dimension",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    },
+    "pill": {
+      "$value": "999px",
+      "$type": "dimension",
+      "$extensions": {
+        "anydesign": {
+          "source": "design.md frontmatter"
+        }
+      }
+    }
+  },
+  "$extensions": {
+    "anydesign": {
+      "source": "crm-plan/doc/plan.md (thiết kế mới, chưa có giao diện thật)",
+      "captured_at": "2026-12-14",
+      "method": "generated from design.md by scripts/build_tokens_json.py",
+      "spec": "W3C Design Tokens Community Group 2025.10"
+    }
+  }
+}
