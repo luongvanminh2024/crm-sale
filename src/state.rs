@@ -32,7 +32,9 @@ static TOAST_SEQ: AtomicU32 = AtomicU32::new(0);
 
 /// Kết quả khi tải dữ liệu sau đăng nhập.
 pub enum StartResult {
-    Ok { admin: bool },
+    Ok {
+        admin: bool,
+    },
     /// Tài khoản không có hồ sơ nhân viên hoặc đã bị khóa.
     NoProfile,
     Failed(ApiError),
@@ -73,7 +75,13 @@ impl AppCtx {
     /// Báo lỗi khi lưu/tải không được (chi tiết ghi vào Console của trình duyệt).
     pub fn api_error(&self, e: &ApiError) {
         e.log();
-        let key = if e.status == 0 { "err_network" } else if e.status == 401 { "err_session" } else { "err_save" };
+        let key = if e.status == 0 {
+            "err_network"
+        } else if e.status == 401 {
+            "err_session"
+        } else {
+            "err_save"
+        };
         self.notify(self.t(key));
     }
 
@@ -83,7 +91,10 @@ impl AppCtx {
         phase.set(Phase::Loading);
         match load_all(self.today).await {
             Ok(Some((id, data))) => {
-                let admin = data.user(id).map(|u| u.role == Role::Admin).unwrap_or(false);
+                let admin = data
+                    .user(id)
+                    .map(|u| u.role == Role::Admin)
+                    .unwrap_or(false);
                 if let Some(first) = data.staff().first() {
                     let mut f = self.tr_from;
                     f.set(first.id);

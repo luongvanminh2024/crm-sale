@@ -34,7 +34,10 @@ pub struct ApiError {
 
 impl ApiError {
     fn net(e: impl std::fmt::Display) -> Self {
-        ApiError { status: 0, message: e.to_string() }
+        ApiError {
+            status: 0,
+            message: e.to_string(),
+        }
     }
     pub fn log(&self) {
         web_sys::console::error_1(&format!("Supabase {}: {}", self.status, self.message).into());
@@ -90,7 +93,10 @@ fn now_secs() -> f64 {
 async fn read_error(res: Response) -> ApiError {
     let status = res.status();
     let text = res.text().await.unwrap_or_default();
-    ApiError { status, message: text }
+    ApiError {
+        status,
+        message: text,
+    }
 }
 
 async fn token_request(grant: &str, body: serde_json::Value) -> ApiResult<Session> {
@@ -115,7 +121,11 @@ async fn token_request(grant: &str, body: serde_json::Value) -> ApiResult<Sessio
 }
 
 pub async fn sign_in(email: &str, password: &str) -> ApiResult<Session> {
-    token_request("password", serde_json::json!({ "email": email, "password": password })).await
+    token_request(
+        "password",
+        serde_json::json!({ "email": email, "password": password }),
+    )
+    .await
 }
 
 /// Gửi email đặt lại mật khẩu.
@@ -146,11 +156,18 @@ pub async fn sign_out() {
 
 /// Mã truy cập còn hạn (tự gia hạn khi sắp hết).
 async fn access_token() -> ApiResult<String> {
-    let s = load_session().ok_or(ApiError { status: 401, message: "no session".into() })?;
+    let s = load_session().ok_or(ApiError {
+        status: 401,
+        message: "no session".into(),
+    })?;
     if s.expires_at - now_secs() > 60.0 {
         return Ok(s.access_token);
     }
-    let fresh = token_request("refresh_token", serde_json::json!({ "refresh_token": s.refresh_token })).await;
+    let fresh = token_request(
+        "refresh_token",
+        serde_json::json!({ "refresh_token": s.refresh_token }),
+    )
+    .await;
     match fresh {
         Ok(f) => Ok(f.access_token),
         Err(e) => {
@@ -200,7 +217,11 @@ pub async fn insert<B: Serialize, T: DeserializeOwned>(table: &str, body: &B) ->
 }
 
 /// PATCH /rest/v1/{table}?{filter}: sửa dòng, trả về các dòng đã sửa.
-pub async fn update<B: Serialize, T: DeserializeOwned>(table: &str, filter: &str, body: &B) -> ApiResult<Vec<T>> {
+pub async fn update<B: Serialize, T: DeserializeOwned>(
+    table: &str,
+    filter: &str,
+    body: &B,
+) -> ApiResult<Vec<T>> {
     let res = authed(Request::patch(&url(&format!("/rest/v1/{table}?{filter}"))))
         .await?
         .header("Prefer", "return=representation")

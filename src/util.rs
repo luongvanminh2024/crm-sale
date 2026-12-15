@@ -69,7 +69,7 @@ pub fn group_digits(v: u64, sep: char) -> String {
     let s = v.to_string();
     let mut out = String::new();
     for (i, ch) in s.chars().enumerate() {
-        if i > 0 && (s.len() - i) % 3 == 0 {
+        if i > 0 && (s.len() - i).is_multiple_of(3) {
             out.push(sep);
         }
         out.push(ch);
@@ -85,7 +85,10 @@ pub fn money(v: u64, lang: Lang) -> String {
 
 /// Bỏ khoảng trắng, dấu chấm..., đổi +84 thành 0.
 pub fn normalize_phone(p: &str) -> String {
-    let s: String = p.chars().filter(|c| c.is_ascii_digit() || *c == '+').collect();
+    let s: String = p
+        .chars()
+        .filter(|c| c.is_ascii_digit() || *c == '+')
+        .collect();
     if let Some(rest) = s.strip_prefix("+84") {
         format!("0{rest}")
     } else {
@@ -97,8 +100,16 @@ pub fn normalize_phone(p: &str) -> String {
 pub fn initials(name: &str) -> String {
     let words: Vec<&str> = name.split_whitespace().collect();
     let first = words.first().and_then(|w| w.chars().next());
-    let last = if words.len() > 1 { words.last().and_then(|w| w.chars().next()) } else { None };
-    first.into_iter().chain(last).flat_map(|c| c.to_uppercase()).collect()
+    let last = if words.len() > 1 {
+        words.last().and_then(|w| w.chars().next())
+    } else {
+        None
+    };
+    first
+        .into_iter()
+        .chain(last)
+        .flat_map(|c| c.to_uppercase())
+        .collect()
 }
 
 /// Đổi thời điểm Supabase trả về (ví dụ "2026-12-15T05:00:00.123+00:00") thành ngày theo giờ Việt Nam.
@@ -111,8 +122,14 @@ pub fn parse_ts_vn(s: &str) -> Option<Day> {
     let off = match tail.rfind(['+', '-']) {
         Some(i) => {
             let sign = if tail.as_bytes()[i] == b'-' { -1 } else { 1 };
-            let oh: i64 = tail.get(i + 1..i + 3).and_then(|x| x.parse().ok()).unwrap_or(0);
-            let om: i64 = tail.get(i + 4..i + 6).and_then(|x| x.parse().ok()).unwrap_or(0);
+            let oh: i64 = tail
+                .get(i + 1..i + 3)
+                .and_then(|x| x.parse().ok())
+                .unwrap_or(0);
+            let om: i64 = tail
+                .get(i + 4..i + 6)
+                .and_then(|x| x.parse().ok())
+                .unwrap_or(0);
             sign * (oh * 60 + om)
         }
         None => 0,

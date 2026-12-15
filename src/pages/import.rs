@@ -30,12 +30,66 @@ fn row(v: [&str; 8]) -> ImpRow {
 /// File ví dụ: có dòng đúng và dòng lỗi để thấy cách app báo lỗi.
 fn demo_rows() -> Vec<ImpRow> {
     vec![
-        row(["Vũ Thị Mai", "0905 555 401", "mai.vu@gmail.com", "0905555401", "Hội An, Quảng Nam", "Facebook", "lan@congty.vn", "Hỏi giá gói nâng cao"]),
-        row(["Công ty TNHH Đại Lộc", "+84 28 555 1402", "info@dailoc.vn", "", "Q3, TP.HCM", "Giới thiệu", "hung@congty.vn", ""]),
-        row(["", "0915555403", "", "", "Huế", "Website", "lan@congty.vn", "Không có tên"]),
-        row(["Nguyễn Văn An (bản trùng)", "090.555.1234", "", "", "TP.HCM", "Facebook", "tuan@congty.vn", ""]),
-        row(["Hoàng Gia Huy", "0965555405", "huy.hg@gmail.com", "", "Vinh, Nghệ An", "Gặp trực tiếp", "khoa@congty.vn", ""]),
-        row(["Trường Mầm Non Ánh Dương", "0255555406", "", "", "Quảng Ngãi", "Khác", "tuan@congty.vn", "Cần báo giá trước Tết"]),
+        row([
+            "Vũ Thị Mai",
+            "0905 555 401",
+            "mai.vu@gmail.com",
+            "0905555401",
+            "Hội An, Quảng Nam",
+            "Facebook",
+            "lan@congty.vn",
+            "Hỏi giá gói nâng cao",
+        ]),
+        row([
+            "Công ty TNHH Đại Lộc",
+            "+84 28 555 1402",
+            "info@dailoc.vn",
+            "",
+            "Q3, TP.HCM",
+            "Giới thiệu",
+            "hung@congty.vn",
+            "",
+        ]),
+        row([
+            "",
+            "0915555403",
+            "",
+            "",
+            "Huế",
+            "Website",
+            "lan@congty.vn",
+            "Không có tên",
+        ]),
+        row([
+            "Nguyễn Văn An (bản trùng)",
+            "090.555.1234",
+            "",
+            "",
+            "TP.HCM",
+            "Facebook",
+            "tuan@congty.vn",
+            "",
+        ]),
+        row([
+            "Hoàng Gia Huy",
+            "0965555405",
+            "huy.hg@gmail.com",
+            "",
+            "Vinh, Nghệ An",
+            "Gặp trực tiếp",
+            "khoa@congty.vn",
+            "",
+        ]),
+        row([
+            "Trường Mầm Non Ánh Dương",
+            "0255555406",
+            "",
+            "",
+            "Quảng Ngãi",
+            "Khác",
+            "tuan@congty.vn",
+            "Cần báo giá trước Tết",
+        ]),
     ]
 }
 
@@ -53,11 +107,9 @@ fn check_rows(db: &Db, rows: &[ImpRow]) -> Vec<Option<&'static str>> {
                 Some("e_dup")
             } else if seen.contains(&p) {
                 Some("e_dup_file")
-            } else if !db
-                .users
-                .iter()
-                .any(|u| u.role == Role::Staff && u.active && u.email == r.owner_email.trim().to_lowercase())
-            {
+            } else if !db.users.iter().any(|u| {
+                u.role == Role::Staff && u.active && u.email == r.owner_email.trim().to_lowercase()
+            }) {
                 Some("e_owner")
             } else {
                 None
@@ -90,7 +142,10 @@ pub fn Import() -> Element {
 
     let cur_rows = rows.read().clone();
     let checks = cur_rows.as_ref().map(|r| check_rows(&app.db.read(), r));
-    let ok_n = checks.as_ref().map(|c| c.iter().filter(|e| e.is_none()).count()).unwrap_or(0);
+    let ok_n = checks
+        .as_ref()
+        .map(|c| c.iter().filter(|e| e.is_none()).count())
+        .unwrap_or(0);
     let bad_n = checks.as_ref().map(|c| c.len() - ok_n).unwrap_or(0);
     let res = result.read().clone();
     let step = if res.is_some() {
@@ -101,17 +156,35 @@ pub fn Import() -> Element {
         1
     };
     let steps = ["im_step1", "im_step2", "im_step3", "im_step4"];
-    let cols = ["col_name", "col_phone", "col_email", "col_zalo", "col_addr", "col_src", "col_owner", "col_note"];
+    let cols = [
+        "col_name",
+        "col_phone",
+        "col_email",
+        "col_zalo",
+        "col_addr",
+        "col_src",
+        "col_owner",
+        "col_note",
+    ];
     let sample = demo_rows()[0].clone();
     let sample_cells = [
-        sample.name, sample.phone, sample.email, sample.zalo, sample.addr, sample.source, sample.owner_email, sample.note,
+        sample.name,
+        sample.phone,
+        sample.email,
+        sample.zalo,
+        sample.addr,
+        sample.source,
+        sample.owner_email,
+        sample.note,
     ];
 
     let do_import = move |_| {
         if *busy.read() {
             return;
         }
-        let Some(list) = rows.read().clone() else { return };
+        let Some(list) = rows.read().clone() else {
+            return;
+        };
         let checks = check_rows(&app.db.read(), &list);
         let mut skipped = Vec::new();
         let mut new_rows = Vec::new();
@@ -150,7 +223,10 @@ pub fn Import() -> Element {
         if new_rows.is_empty() {
             rows.set(None);
             file_name.set(None);
-            result.set(Some(ImpResult { imported: 0, skipped }));
+            result.set(Some(ImpResult {
+                imported: 0,
+                skipped,
+            }));
             return;
         }
         busy.set(true);
@@ -162,7 +238,9 @@ pub fn Import() -> Element {
                     let imported = saved.len();
                     let today = app.today;
                     let mut db = app.db;
-                    db.write().customers.extend(saved.into_iter().map(|r| Customer::from_row(r, today)));
+                    db.write()
+                        .customers
+                        .extend(saved.into_iter().map(|r| Customer::from_row(r, today)));
                     rows.set(None);
                     file_name.set(None);
                     app.notify(app.tf("im_done", &[("n", imported.to_string())]));

@@ -92,7 +92,7 @@ Lưu ý: phần **C13** trong nhóm C gọi thẳng vào Supabase (không qua gi
 **Quy trình mỗi lần có thay đổi:**
 1. Code mới được đẩy lên một **nhánh riêng** (không đẩy thẳng lên `main`).
 2. Mở một **Pull Request (PR)** từ nhánh đó vào `main`. PR giống như một "đề nghị gộp code" có chỗ để xem thay đổi và bình luận.
-3. GitHub tự chạy **kiem-thu**: dựng app từ code của PR, mở app ngay trên máy của GitHub (không đụng tới web thật), rồi chạy toàn bộ test. Mất khoảng 10 phút.
+3. GitHub tự chạy **kiem-thu**. Bước đầu là **soát code (lint)**, mất khoảng 1–2 phút: `cargo fmt` xem code có trình bày đúng chuẩn không, `cargo clippy` tìm lỗi hay chỗ viết chưa tốt. Hỏng ở đây thì dừng luôn, khỏi chờ phần sau. Đạt thì GitHub dựng app từ code của PR, mở app ngay trên máy của GitHub (không đụng tới web thật), rồi chạy toàn bộ test. Mất khoảng 10 phút.
 4. Trong trang PR hiện dấu ✓ xanh (đạt) hoặc ✗ đỏ (có test hỏng) cạnh dòng **kiem-thu**.
 5. Xanh thì bấm **Merge pull request**. Code vào `main`, GitHub tự dựng lại app và cập nhật web thật trên Vercel (file `deploy.yml`).
 6. Đỏ thì nút Merge bị khóa (khi đã bật branch protection ở dưới). Sửa code trên cùng nhánh, đẩy lên lại, test tự chạy lại.
@@ -110,6 +110,8 @@ File điều khiển: `.github/workflows/kiem-thu.yml` (chạy test) và `.githu
 6. Bấm **Create**.
 
 Từ đó, không ai đẩy thẳng lên `main` được nữa, và PR chỉ merge được khi **kiem-thu** xanh.
+
+**Soát code hỏng thì sửa thế nào:** bấm **Details**, xem bước nào đỏ. Bước `cargo fmt` đỏ: trên máy chạy `cargo fmt` (tự sửa cách trình bày) rồi đẩy lên lại. Bước `cargo clippy` đỏ: đọc dòng `warning:` hoặc `error:`, nó chỉ đúng file và dòng cần sửa. Trên máy kiểm tra trước bằng `cargo clippy --target wasm32-unknown-unknown -- -D warnings`.
 
 **Xem kết quả:** trong PR, bấm **Details** cạnh dòng kiem-thu. Hoặc tab **Actions** → **Kiểm thử tự động** → bấm vào lần chạy → kéo xuống cuối → tải **bao-cao-kiem-thu** → giải nén → mở `index.html`. Test hỏng có kèm ảnh chụp màn hình và video.
 

@@ -1,6 +1,9 @@
 use crate::api::{self, CustomerRow, ProfileRow};
 use crate::prelude::*;
 
+/// Một khách hàng, các deal của khách (giai đoạn, số ngày bị bỏ quên) và hoạt động gần nhất.
+type CustomerDeals = (Customer, Vec<(Stage, i32)>, String);
+
 /// Trang tổng quan admin.
 #[component]
 pub fn Dashboard() -> Element {
@@ -21,9 +24,19 @@ pub fn Dashboard() -> Element {
             })
             .collect();
         let max_v = pipe.iter().map(|p| p.2).max().unwrap_or(1).max(1);
-        let open_v: u64 = db.deals.iter().filter(|d| !d.stage.is_closed()).map(|d| d.value).sum();
+        let open_v: u64 = db
+            .deals
+            .iter()
+            .filter(|d| !d.stage.is_closed())
+            .map(|d| d.value)
+            .sum();
         let won_this_month = |d: &Deal| d.stage == Stage::Won && year_month(d.updated) == month;
-        let won_month: u64 = db.deals.iter().filter(|d| won_this_month(d)).map(|d| d.value).sum();
+        let won_month: u64 = db
+            .deals
+            .iter()
+            .filter(|d| won_this_month(d))
+            .map(|d| d.value)
+            .sum();
         let mut stale: Vec<(Deal, String, String, i32)> = db
             .deals
             .iter()
@@ -38,7 +51,7 @@ pub fn Dashboard() -> Element {
                 )
             })
             .collect();
-        stale.sort_by(|a, b| b.3.cmp(&a.3));
+        stale.sort_by_key(|d| std::cmp::Reverse(d.3));
         let results: Vec<(User, usize, u64)> = db
             .staff()
             .into_iter()
@@ -46,14 +59,25 @@ pub fn Dashboard() -> Element {
                 let won: Vec<&Deal> = db
                     .deals
                     .iter()
-                    .filter(|d| won_this_month(d) && db.customer(d.cid).map(|c| c.owner == u.id).unwrap_or(false))
+                    .filter(|d| {
+                        won_this_month(d)
+                            && db.customer(d.cid).map(|c| c.owner == u.id).unwrap_or(false)
+                    })
                     .collect();
                 let n = won.len();
                 let v = won.iter().map(|d| d.value).sum();
                 (u, n, v)
             })
             .collect();
-        (pipe, max_v, open_v, won_month, stale, results, db.customers.len())
+        (
+            pipe,
+            max_v,
+            open_v,
+            won_month,
+            stale,
+            results,
+            db.customers.len(),
+        )
     };
 
     rsx! {
@@ -159,7 +183,12 @@ pub fn Staff() -> Element {
         let db = app.db.read();
         db.users
             .iter()
-            .map(|u| (u.clone(), db.customers.iter().filter(|c| c.owner == u.id).count()))
+            .map(|u| {
+                (
+                    u.clone(),
+                    db.customers.iter().filter(|c| c.owner == u.id).count(),
+                )
+            })
             .collect()
     };
     let show = *tried.read();
@@ -311,7 +340,7 @@ pub fn StaffDetail(id: Id) -> Element {
     let data = {
         let db = app.db.read();
         db.user(id).cloned().map(|u| {
-            let list: Vec<(Customer, Vec<(Stage, i32)>, String)> = db
+            let list: Vec<CustomerDeals> = db
                 .customers
                 .iter()
                 .filter(|c| c.owner == id)
@@ -319,7 +348,16 @@ pub fn StaffDetail(id: Id) -> Element {
                     let deals = db
                         .deals_of(c.id)
                         .iter()
-                        .map(|d| (d.stage, if db.is_stale(d, today) { db.stale_days(d, today) } else { 0 }))
+                        .map(|d| {
+                            (
+                                d.stage,
+                                if db.is_stale(d, today) {
+                                    db.stale_days(d, today)
+                                } else {
+                                    0
+                                },
+                            )
+                        })
                         .collect();
                     let last = match db.last_activity(c.id) {
                         Some(a) => format!("{} · {}", fmt_date(a.date), app.t(a.kind.key())),
@@ -415,12 +453,29 @@ pub fn Transfer() -> Element {
     let from = *app.tr_from.read();
     let (staff, list) = {
         let db = app.db.read();
-        let list: Vec<Customer> = db.customers.iter().filter(|c| c.owner == from).cloned().collect();
+        let list: Vec<Customer> = db
+            .customers
+            .iter()
+            .filter(|c| c.owner == from)
+            .cloned()
+            .collect();
         (db.staff(), list)
     };
-    let targets: Vec<User> = staff.iter().filter(|u| u.id != from && u.active).cloned().collect();
-    let to_id = to.read().filter(|t| targets.iter().any(|u| u.id == *t)).or(targets.first().map(|u| u.id));
-    let sel: Vec<Id> = picked.read().iter().copied().filter(|i| list.iter().any(|c| c.id == *i)).collect();
+    let targets: Vec<User> = staff
+        .iter()
+        .filter(|u| u.id != from && u.active)
+        .cloned()
+        .collect();
+    let to_id = to
+        .read()
+        .filter(|t| targets.iter().any(|u| u.id == *t))
+        .or(targets.first().map(|u| u.id));
+    let sel: Vec<Id> = picked
+        .read()
+        .iter()
+        .copied()
+        .filter(|i| list.iter().any(|c| c.id == *i))
+        .collect();
     let n = sel.len();
     let all_ids: Vec<Id> = list.iter().map(|c| c.id).collect();
     let all_on = !list.is_empty() && n == list.len();

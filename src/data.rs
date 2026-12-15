@@ -33,8 +33,13 @@ pub enum Source {
 }
 
 impl Source {
-    pub const ALL: [Source; 5] =
-        [Source::Facebook, Source::Referral, Source::InPerson, Source::Website, Source::Other];
+    pub const ALL: [Source; 5] = [
+        Source::Facebook,
+        Source::Referral,
+        Source::InPerson,
+        Source::Website,
+        Source::Other,
+    ];
     pub fn key(self) -> &'static str {
         match self {
             Source::Facebook => "src_fb",
@@ -69,8 +74,13 @@ pub enum Stage {
 }
 
 impl Stage {
-    pub const ALL: [Stage; 5] =
-        [Stage::New, Stage::Quoted, Stage::Negotiating, Stage::Won, Stage::Lost];
+    pub const ALL: [Stage; 5] = [
+        Stage::New,
+        Stage::Quoted,
+        Stage::Negotiating,
+        Stage::Won,
+        Stage::Lost,
+    ];
     pub fn key(self) -> &'static str {
         match self {
             Stage::New => "s1",
@@ -104,7 +114,12 @@ pub enum ActType {
 }
 
 impl ActType {
-    pub const ALL: [ActType; 4] = [ActType::Call, ActType::Message, ActType::Meeting, ActType::Email];
+    pub const ALL: [ActType; 4] = [
+        ActType::Call,
+        ActType::Message,
+        ActType::Meeting,
+        ActType::Email,
+    ];
     pub fn key(self) -> &'static str {
         match self {
             ActType::Call => "t_call",
@@ -159,11 +174,9 @@ pub struct Db {
     pub customers: Vec<Customer>,
     pub deals: Vec<Deal>,
     pub acts: Vec<Activity>,
-
 }
 
 impl Db {
-
     pub fn user(&self, id: Id) -> Option<&User> {
         self.users.iter().find(|u| u.id == id)
     }
@@ -171,7 +184,11 @@ impl Db {
         self.user(id).map(|u| u.name.clone()).unwrap_or_default()
     }
     pub fn staff(&self) -> Vec<User> {
-        self.users.iter().filter(|u| u.role == Role::Staff).cloned().collect()
+        self.users
+            .iter()
+            .filter(|u| u.role == Role::Staff)
+            .cloned()
+            .collect()
     }
     pub fn customer(&self, id: Id) -> Option<&Customer> {
         self.customers.iter().find(|c| c.id == id)
@@ -185,17 +202,29 @@ impl Db {
         me.role == Role::Admin || c.owner == me.id
     }
     pub fn visible_customers(&self, me: &User) -> Vec<Customer> {
-        self.customers.iter().filter(|c| self.can_see(me, c)).cloned().collect()
+        self.customers
+            .iter()
+            .filter(|c| self.can_see(me, c))
+            .cloned()
+            .collect()
     }
     pub fn visible_deals(&self, me: &User) -> Vec<Deal> {
         self.deals
             .iter()
-            .filter(|d| self.customer(d.cid).map(|c| self.can_see(me, c)).unwrap_or(false))
+            .filter(|d| {
+                self.customer(d.cid)
+                    .map(|c| self.can_see(me, c))
+                    .unwrap_or(false)
+            })
             .cloned()
             .collect()
     }
     pub fn deals_of(&self, cid: Id) -> Vec<Deal> {
-        self.deals.iter().filter(|d| d.cid == cid).cloned().collect()
+        self.deals
+            .iter()
+            .filter(|d| d.cid == cid)
+            .cloned()
+            .collect()
     }
     /// Lịch sử hoạt động, mới nhất ở trên.
     pub fn acts_of(&self, cid: Id) -> Vec<Activity> {
@@ -247,7 +276,9 @@ impl Db {
         if p.is_empty() {
             return None;
         }
-        self.customers.iter().find(|c| c.phone == p && Some(c.id) != except)
+        self.customers
+            .iter()
+            .find(|c| c.phone == p && Some(c.id) != except)
     }
 
     pub fn delete_customer(&mut self, cid: Id) {
@@ -255,7 +286,6 @@ impl Db {
         self.deals.retain(|d| d.cid != cid);
         self.acts.retain(|a| a.cid != cid);
     }
-
 }
 
 // ---------------- Đổi dòng Supabase thành dữ liệu của app ----------------
@@ -264,13 +294,19 @@ use crate::api::{self, ActivityRow, ApiResult, CustomerRow, DealRow, NameRow, Pr
 
 impl Stage {
     pub fn from_key(k: &str) -> Stage {
-        Stage::ALL.into_iter().find(|s| s.key() == k).unwrap_or(Stage::New)
+        Stage::ALL
+            .into_iter()
+            .find(|s| s.key() == k)
+            .unwrap_or(Stage::New)
     }
 }
 
 impl ActType {
     pub fn from_key(k: &str) -> ActType {
-        ActType::ALL.into_iter().find(|s| s.key() == k).unwrap_or(ActType::Call)
+        ActType::ALL
+            .into_iter()
+            .find(|s| s.key() == k)
+            .unwrap_or(ActType::Call)
     }
 }
 
@@ -280,7 +316,11 @@ impl From<ProfileRow> for User {
             id: p.id,
             name: p.full_name,
             email: p.email,
-            role: if p.role == "admin" { Role::Admin } else { Role::Staff },
+            role: if p.role == "admin" {
+                Role::Admin
+            } else {
+                Role::Staff
+            },
             active: p.active,
         }
     }
@@ -326,7 +366,11 @@ impl Deal {
             name: r.name,
             stage: Stage::from_key(&r.stage),
             value: r.value.max(0) as u64,
-            close: r.expected_close.as_deref().and_then(parse_iso).unwrap_or(created),
+            close: r
+                .expected_close
+                .as_deref()
+                .and_then(parse_iso)
+                .unwrap_or(created),
             created,
             updated: parse_ts_vn(&r.updated_at).unwrap_or(created),
         }
@@ -377,7 +421,8 @@ impl Activity {
 pub async fn load_all(today: Day) -> ApiResult<Option<(Id, Db)>> {
     let me: Option<Id> = api::rpc("my_profile_id", &serde_json::json!({})).await?;
     let Some(me) = me else { return Ok(None) };
-    let profiles: Vec<ProfileRow> = api::select("profiles?select=id,full_name,email,role,active&order=id").await?;
+    let profiles: Vec<ProfileRow> =
+        api::select("profiles?select=id,full_name,email,role,active&order=id").await?;
     let names: Vec<NameRow> = api::rpc("staff_names", &serde_json::json!({})).await?;
     let customers: Vec<CustomerRow> = api::select("customers?select=*&order=id").await?;
     let deals: Vec<DealRow> = api::select("deals?select=*&order=id").await?;
@@ -387,16 +432,31 @@ pub async fn load_all(today: Day) -> ApiResult<Option<(Id, Db)>> {
     // Nhân viên không xem được hồ sơ người khác, chỉ biết tên (để hiện "người ghi").
     for n in names {
         if !users.iter().any(|u| u.id == n.id) {
-            users.push(User { id: n.id, name: n.full_name, email: String::new(), role: Role::Staff, active: true });
+            users.push(User {
+                id: n.id,
+                name: n.full_name,
+                email: String::new(),
+                role: Role::Staff,
+                active: true,
+            });
         }
     }
     Ok(Some((
         me,
         Db {
             users,
-            customers: customers.into_iter().map(|r| Customer::from_row(r, today)).collect(),
-            deals: deals.into_iter().map(|r| Deal::from_row(r, today)).collect(),
-            acts: acts.into_iter().map(|r| Activity::from_row(r, today)).collect(),
+            customers: customers
+                .into_iter()
+                .map(|r| Customer::from_row(r, today))
+                .collect(),
+            deals: deals
+                .into_iter()
+                .map(|r| Deal::from_row(r, today))
+                .collect(),
+            acts: acts
+                .into_iter()
+                .map(|r| Activity::from_row(r, today))
+                .collect(),
         },
     )))
 }

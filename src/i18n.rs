@@ -26,7 +26,10 @@ fn table(lang: Lang) -> &'static HashMap<String, String> {
 
 /// Lấy chữ theo khóa. Thiếu khóa thì hiện chính khóa đó để dễ phát hiện.
 pub fn tr(lang: Lang, key: &str) -> String {
-    table(lang).get(key).cloned().unwrap_or_else(|| key.to_string())
+    table(lang)
+        .get(key)
+        .cloned()
+        .unwrap_or_else(|| key.to_string())
 }
 
 /// Lấy chữ và thay các chỗ `{ten}` bằng giá trị.
@@ -46,7 +49,10 @@ fn storage() -> Option<web_sys::Storage> {
 
 /// Ngôn ngữ đã chọn lần trước trên máy này (mặc định tiếng Việt).
 pub fn load_lang() -> Lang {
-    match storage().and_then(|s| s.get_item(STORAGE_KEY).ok().flatten()).as_deref() {
+    match storage()
+        .and_then(|s| s.get_item(STORAGE_KEY).ok().flatten())
+        .as_deref()
+    {
         Some("en") => Lang::En,
         _ => Lang::Vi,
     }

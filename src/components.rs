@@ -187,7 +187,11 @@ pub fn Shell() -> Element {
 fn NavItem(to: Route, label: String, active: bool) -> Element {
     let app = use_app();
     let mut m = app.menu_open;
-    let cls = if active { "nav-item active" } else { "nav-item" };
+    let cls = if active {
+        "nav-item active"
+    } else {
+        "nav-item"
+    };
     rsx! {
         div { onclick: move |_| m.set(false),
             Link { to, class: cls.to_string(), "{label}" }

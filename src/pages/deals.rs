@@ -21,7 +21,11 @@ pub fn Deals() -> Element {
                 let c = db.customer(d.cid);
                 let cname = c.map(|c| c.name.clone()).unwrap_or_default();
                 let owner = c.map(|c| db.user_name(c.owner)).unwrap_or_default();
-                let s = if db.is_stale(d, today) { db.stale_days(d, today) } else { 0 };
+                let s = if db.is_stale(d, today) {
+                    db.stale_days(d, today)
+                } else {
+                    0
+                };
                 (d.clone(), cname, owner, s)
             })
             .collect();
@@ -31,7 +35,11 @@ pub fn Deals() -> Element {
     let cur = *filter.read();
     let mut pills: Vec<(Option<Stage>, String, usize)> = vec![(None, app.t("all"), all.len())];
     for s in Stage::ALL {
-        pills.push((Some(s), app.t(s.key()), all.iter().filter(|d| d.stage == s).count()));
+        pills.push((
+            Some(s),
+            app.t(s.key()),
+            all.iter().filter(|d| d.stage == s).count(),
+        ));
     }
 
     rsx! {
@@ -160,7 +168,10 @@ fn DealForm(cid: Id, deal: Option<Id>) -> Element {
         move || v
     });
     let mut value = use_signal({
-        let v = init.as_ref().map(|d| group_digits(d.value, '.')).unwrap_or_default();
+        let v = init
+            .as_ref()
+            .map(|d| group_digits(d.value, '.'))
+            .unwrap_or_default();
         move || v
     });
     let mut close = use_signal({
@@ -179,7 +190,11 @@ fn DealForm(cid: Id, deal: Option<Id>) -> Element {
         return rsx! { NoAccess {} };
     };
     let name_err = *tried.read() && name.read().trim().is_empty();
-    let title = app.t(if deal.is_some() { "edit_deal" } else { "new_deal" });
+    let title = app.t(if deal.is_some() {
+        "edit_deal"
+    } else {
+        "new_deal"
+    });
     let req = app.t("req");
     let cur_stage = *stage.read();
     let close_iso = iso(*close.read());
@@ -194,7 +209,13 @@ fn DealForm(cid: Id, deal: Option<Id>) -> Element {
         if n.is_empty() {
             return;
         }
-        let v: u64 = value.read().chars().filter(|c| c.is_ascii_digit()).collect::<String>().parse().unwrap_or(0);
+        let v: u64 = value
+            .read()
+            .chars()
+            .filter(|c| c.is_ascii_digit())
+            .collect::<String>()
+            .parse()
+            .unwrap_or(0);
         let d = Deal {
             id: 0,
             cid,
@@ -208,7 +229,9 @@ fn DealForm(cid: Id, deal: Option<Id>) -> Element {
         busy.set(true);
         spawn(async move {
             let res = match deal {
-                Some(i) => api::update::<_, DealRow>("deals", &format!("id=eq.{i}"), &d.to_row()).await,
+                Some(i) => {
+                    api::update::<_, DealRow>("deals", &format!("id=eq.{i}"), &d.to_row()).await
+                }
                 None => api::insert::<_, DealRow>("deals", &d.to_row()).await,
             };
             busy.set(false);
