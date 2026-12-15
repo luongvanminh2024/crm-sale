@@ -10,6 +10,7 @@ Chủ dự án không rành kỹ thuật. Luôn trả lời bằng tiếng Việ
 2. **Giải thích trước mỗi thay đổi lớn**: trước khi làm một thay đổi lớn (thêm màn hình, đổi cấu trúc dữ liệu, đổi phân quyền, thêm thư viện, đổi cách đưa lên mạng...), giải thích bằng lời đơn giản sẽ làm gì và vì sao, rồi mới làm.
 3. **Không bao giờ đưa key hay mật khẩu vào code hoặc in ra màn hình**: không ghi key, mật khẩu, token vào file code, không commit chúng lên Git, không in chúng ra terminal hay log. Dùng biến môi trường hoặc file `.env` (đã nằm trong `.gitignore`). Chìa khóa quản trị Supabase (service role key) chỉ được nằm trên máy chủ (Supabase Edge Function), không bao giờ ở phía trình duyệt.
 4. **Làm từng bước nhỏ theo `doc/plan.md`**: chỉ làm một bước trong mục "Thứ tự làm" mỗi lần. Làm xong một bước thì **dừng lại**, nói rõ đã làm gì và cách kiểm tra, rồi chờ chủ dự án kiểm tra và đồng ý trước khi sang bước tiếp theo.
+5. **Không đẩy thẳng lên nhánh `main`**: mọi thay đổi làm trên một nhánh riêng, đẩy nhánh đó lên GitHub rồi mở Pull Request vào `main`. Chỉ merge khi dấu kiểm tra **kiem-thu** (bộ test tự động trong `test/`) xanh. Khi thêm hoặc đổi chức năng, thêm hoặc sửa test tương ứng trong `test/cac-test/` và `test/test-plan.md`. Xem `test/HUONG-DAN.md` mục 4.
 
 ## Thiết kế giao diện (thư mục `design/`)
 

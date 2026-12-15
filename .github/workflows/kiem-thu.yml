@@ -1,22 +1,29 @@
-# KIỂM THỬ TỰ ĐỘNG (CI) — chạy bộ test trong thư mục test/ trên máy của GitHub.
+# KIỂM THỬ TỰ ĐỘNG (CI) — chạy bộ test trong thư mục test/ cho mỗi Pull Request, TRƯỚC khi lên web thật.
 #
-# Khi nào chạy?
-#   1. Sau mỗi lần "Dựng app và cập nhật nhánh deploy" chạy xong thành công
-#      (tức là mỗi lần đưa code mới lên nhánh main, kể cả khi chỉ sửa test).
-#      Đợi 2 phút cho Vercel cập nhật trang rồi mới thử.
-#   2. Bấm tay: vào tab Actions > "Kiểm thử tự động" > nút "Run workflow".
+# Quy trình:
+#   1. Code mới được đẩy lên một nhánh riêng, rồi mở Pull Request (PR) vào nhánh main.
+#   2. File này tự chạy: dựng app từ code của PR, mở app ngay trên máy của GitHub
+#      (địa chỉ http://localhost:8080, không đụng tới web thật), rồi chạy toàn bộ test.
+#   3. Test đạt hết (dấu ✓ xanh "kiem-thu" trong PR) thì mới bấm Merge vào main.
+#      Bật "branch protection" để GitHub tự chặn nút Merge khi test hỏng (xem test/HUONG-DAN.md).
+#   4. Sau khi merge, file deploy.yml dựng lại app và cập nhật web thật trên Vercel.
+#
+# Cũng chạy được bằng tay: tab Actions > "Kiểm thử tự động" > nút "Run workflow".
 #
 # Cần 6 "Repository secrets" (Settings > Secrets and variables > Actions):
-#   SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY (đã có sẵn),
-#   TEST_PASSWORD_ADMIN, TEST_PASSWORD_LAN, TEST_PASSWORD_HUNG, TEST_PASSWORD_TUAN (lấy trong .env.local).
+#   SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY,
+#   TEST_PASSWORD_ADMIN, TEST_PASSWORD_LAN, TEST_PASSWORD_HUNG, TEST_PASSWORD_TUAN.
 #
-# Xem kết quả: tab Actions > bấm vào lần chạy > tải "bao-cao-kiem-thu" ở cuối trang, giải nén, mở index.html.
+# Lưu ý: app dựng ở đây vẫn dùng chung kho dữ liệu Supabase với web thật. Bộ test chỉ tạo
+# khách "TEST-..." và tự xóa sau khi chạy, nên dữ liệu thật không bị ảnh hưởng.
+#
+# Xem kết quả: trong PR, bấm "Details" cạnh dòng kiem-thu; hoặc tab Actions > lần chạy >
+# tải "bao-cao-kiem-thu" ở cuối trang, giải nén, mở index.html.
 name: Kiểm thử tự động
 
 on:
-  workflow_run:
-    workflows: ["Dựng app và cập nhật nhánh deploy"]
-    types: [completed]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 # Không cho 2 lần kiểm thử chạy cùng lúc (vì dùng chung một kho dữ liệu Supabase).
@@ -26,13 +33,10 @@ concurrency:
 
 jobs:
   kiem-thu:
-    # Nếu được gọi sau khi dựng app: chỉ chạy khi việc dựng app thành công.
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    # Tên này là tên "dấu kiểm tra" hiện trong PR. Branch protection dùng đúng tên này.
+    name: kiem-thu
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: test
+    timeout-minutes: 40
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
@@ -40,8 +44,11 @@ jobs:
       TEST_PASSWORD_LAN: ${{ secrets.TEST_PASSWORD_LAN }}
       TEST_PASSWORD_HUNG: ${{ secrets.TEST_PASSWORD_HUNG }}
       TEST_PASSWORD_TUAN: ${{ secrets.TEST_PASSWORD_TUAN }}
+      DX_VERSION: 0.7.10
+      # Bộ test sẽ thử app đang chạy ngay trên máy của GitHub, không phải web thật.
+      BASE_URL: http://localhost:8080
     steps:
-      - name: Lấy code về máy của GitHub
+      - name: Lấy code của Pull Request về máy của GitHub
         uses: actions/checkout@v4
 
       - name: Kiểm tra đã khai báo đủ 6 secrets
@@ -55,10 +62,24 @@ jobs:
             exit 1
           fi
 
-      - name: Đợi 2 phút cho Vercel cập nhật bản mới
-        if: github.event_name == 'workflow_run'
-        run: sleep 120
+      # ---------- Dựng app (giống hệt deploy.yml) ----------
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
 
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Cài công cụ Dioxus (dx)
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -sSfL "https://github.com/DioxusLabs/dioxus/releases/download/v${DX_VERSION}/dx-x86_64-unknown-linux-gnu.tar.gz" \
+            | tar xz -C "$HOME/.local/bin" dx
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Dựng app từ code của Pull Request
+        run: dx bundle --platform web --release --out-dir dist
+
+      # ---------- Mở app ngay trên máy của GitHub ----------
       - name: Cài Node.js
         uses: actions/setup-node@v4
         with:
@@ -66,13 +87,27 @@ jobs:
           cache: npm
           cache-dependency-path: test/package-lock.json
 
+      - name: Mở app tại http://localhost:8080
+        run: |
+          # "serve -s": mọi địa chỉ như /khach-hang/5 đều trả về trang app (giống cài đặt trên Vercel).
+          nohup npx --yes serve@14 -s dist/public -l 8080 > serve.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8080/ > /dev/null; then echo "App đã sẵn sàng"; exit 0; fi
+            sleep 2
+          done
+          echo "::error::Không mở được app"; cat serve.log; exit 1
+
+      # ---------- Chạy test ----------
       - name: Cài thư viện test (Playwright)
+        working-directory: test
         run: npm ci
 
       - name: Cài trình duyệt Chrome cho test
+        working-directory: test
         run: npx playwright install --with-deps chromium
 
       - name: Chạy toàn bộ test
+        working-directory: test
         run: npx playwright test
 
       - name: Lưu báo cáo để tải về xem
