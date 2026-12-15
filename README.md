@@ -295,7 +295,7 @@ Xong. Từ đây mọi thay đổi đi theo quy trình dưới.
 3. Kiểm tra trên máy: `cargo fmt`, `cargo clippy --target wasm32-unknown-unknown -- -D warnings`, `cargo test`.
 4. `git add`, `git commit`, `git push -u origin ten-nhanh-moi`.
 5. Trên GitHub bấm **Compare & pull request** → **Create pull request**.
-6. Chờ dấu **kiem-thu** (khoảng 10 phút). Thứ tự các bước bên trong: soát code (`cargo fmt`, `cargo clippy`) → unit test (`cargo test`) → dựng app → chạy app trên máy GitHub → test trình duyệt (Playwright).
+6. Chờ dấu **kiem-thu** (khoảng 10 phút). Thứ tự các bước bên trong: soát code (`cargo fmt`, `cargo clippy`) → unit test (`cargo test`) → dựng app → chạy app trên máy GitHub → test trình duyệt (Playwright). Nếu PR **chỉ sửa tài liệu** (file `.md`, thư mục `doc/`) thì các bước này được bỏ qua và kiem-thu xanh sau khoảng 10 giây.
 7. **Xanh** → bấm **Merge pull request**. GitHub tự dựng lại và Vercel tự cập nhật web thật sau khoảng 10 phút. **Đỏ** → bấm **Details** xem bước nào hỏng, sửa trên cùng nhánh rồi push lại.
 
 **Quay lại bản cũ khi bản mới bị lỗi:** Vercel → tab **Deployments** → chọn bản cũ đang chạy tốt → nút **⋯** → **Promote to Production** (hoặc **Instant Rollback**). Sau đó sửa lỗi bằng một Pull Request mới. Lưu ý: sau khi quay lại bản cũ, Vercel tạm ngừng tự cập nhật bản mới. Khi bản sửa lỗi đã merge và dựng xong, vào **Deployments**, chọn bản mới nhất, bấm **⋯** → **Promote to Production** để bật lại.

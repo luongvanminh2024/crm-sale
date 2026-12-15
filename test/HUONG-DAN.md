@@ -111,6 +111,8 @@ File điều khiển: `.github/workflows/kiem-thu.yml` (chạy test) và `.githu
 
 Từ đó, không ai đẩy thẳng lên `main` được nữa, và PR chỉ merge được khi **kiem-thu** xanh.
 
+**PR chỉ sửa tài liệu** (chỉ có file `.md` ở bất kỳ đâu, hoặc file trong thư mục `doc/`): kiem-thu vẫn chạy nhưng bỏ qua soát code, unit test, dựng app và test trình duyệt, nên báo xanh sau khoảng 10 giây. Chỉ cần PR có thêm một file khác (code, cấu hình, test) là kiem-thu chạy đủ mọi bước.
+
 **Soát code hỏng thì sửa thế nào:** bấm **Details**, xem bước nào đỏ. Bước `cargo fmt` đỏ: trên máy chạy `cargo fmt` (tự sửa cách trình bày) rồi đẩy lên lại. Bước `cargo clippy` đỏ: đọc dòng `warning:` hoặc `error:`, nó chỉ đúng file và dòng cần sửa. Trên máy kiểm tra trước bằng `cargo clippy --target wasm32-unknown-unknown -- -D warnings`.
 
 **Xem kết quả:** trong PR, bấm **Details** cạnh dòng kiem-thu. Hoặc tab **Actions** → **Kiểm thử tự động** → bấm vào lần chạy → kéo xuống cuối → tải **bao-cao-kiem-thu** → giải nén → mở `index.html`. Test hỏng có kèm ảnh chụp màn hình và video.
