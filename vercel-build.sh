@@ -8,7 +8,9 @@ if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_PUBLISHABLE_KEY:-}" ]; then
   exit 1
 fi
 
-export PATH="$HOME/.cargo/bin:$PATH"
+TOOLS_DIR="$PWD/.tools/bin"
+mkdir -p "$TOOLS_DIR"
+export PATH="$TOOLS_DIR:$HOME/.cargo/bin:$PATH"
 
 # Trình biên dịch C cho các thư viện Rust cần bước dựng phụ
 if ! command -v cc >/dev/null 2>&1; then
@@ -18,12 +20,15 @@ fi
 if ! command -v cargo >/dev/null 2>&1; then
   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
 fi
-rustup target add wasm32-unknown-unknown
+# Dùng bản Rust mới nhất (bản cài sẵn trên Vercel có thể cũ)
+rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+rustup default stable
+cargo --version
 
 DX_VERSION=0.7.10
 if ! dx --version 2>/dev/null | grep -q "$DX_VERSION"; then
   curl -sSfL "https://github.com/DioxusLabs/dioxus/releases/download/v${DX_VERSION}/dx-x86_64-unknown-linux-gnu.tar.gz" \
-    | tar xz -C "$HOME/.cargo/bin" dx
+    | tar xz -C "$TOOLS_DIR" dx
 fi
 
 rm -rf dist
