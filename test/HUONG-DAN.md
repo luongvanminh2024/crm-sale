@@ -83,25 +83,39 @@ Một cửa sổ "Playwright Inspector" hiện ra bên cạnh trình duyệt. B�
 
 Lưu ý: phần **C13** trong nhóm C gọi thẳng vào Supabase (không qua giao diện) nên không có trình duyệt để xem; các test này chỉ hiện kết quả Đạt/Hỏng.
 
-**Bộ test chạy trên trang thật** `https://crm-sale-6cz8.vercel.app`. Muốn thử bản đang chạy trên máy (`.\chay-app.ps1`), gõ trước: `$env:BASE_URL="http://127.0.0.1:8080"`.
+**Trên máy, bộ test chạy trên trang thật** `https://crm-sale-6cz8.vercel.app`. Muốn thử bản đang chạy trên máy (`.\chay-app.ps1`), gõ trước: `$env:BASE_URL="http://127.0.0.1:8080"`.
 
-## 4. Chạy trên GitHub (CI)
+## 4. Chạy trên GitHub (CI) với Pull Request
 
-**CI** là "máy kiểm tra tự động" của GitHub: mỗi khi có code mới đưa lên nhánh `main`, GitHub tự dựng app, đưa lên Vercel, rồi **tự chạy toàn bộ test này** trên một máy của GitHub. Nhờ vậy, nếu một thay đổi làm hỏng chức năng cũ, mình biết ngay mà không phải tự bấm thử lại từ đầu.
+**CI** là "máy kiểm tra tự động" của GitHub. Dự án dùng quy trình **Pull Request có kiểm tra bắt buộc**: code mới phải qua test trước rồi mới được lên web thật.
 
-File điều khiển: `.github/workflows/kiem-thu.yml`.
+**Quy trình mỗi lần có thay đổi:**
+1. Code mới được đẩy lên một **nhánh riêng** (không đẩy thẳng lên `main`).
+2. Mở một **Pull Request (PR)** từ nhánh đó vào `main`. PR giống như một "đề nghị gộp code" có chỗ để xem thay đổi và bình luận.
+3. GitHub tự chạy **kiem-thu**: dựng app từ code của PR, mở app ngay trên máy của GitHub (không đụng tới web thật), rồi chạy toàn bộ test. Mất khoảng 10 phút.
+4. Trong trang PR hiện dấu ✓ xanh (đạt) hoặc ✗ đỏ (có test hỏng) cạnh dòng **kiem-thu**.
+5. Xanh thì bấm **Merge pull request**. Code vào `main`, GitHub tự dựng lại app và cập nhật web thật trên Vercel (file `deploy.yml`).
+6. Đỏ thì nút Merge bị khóa (khi đã bật branch protection ở dưới). Sửa code trên cùng nhánh, đẩy lên lại, test tự chạy lại.
 
-**Việc cần làm một lần:** thêm 4 mật khẩu tài khoản thử vào GitHub (GitHub giữ bí mật, không ai đọc lại được, kể cả trong nhật ký chạy):
-1. Mở repo `crm-sale` trên GitHub → **Settings** → **Secrets and variables** → **Actions**.
-2. Bấm **New repository secret**, thêm lần lượt 4 cái: `TEST_PASSWORD_ADMIN`, `TEST_PASSWORD_LAN`, `TEST_PASSWORD_HUNG`, `TEST_PASSWORD_TUAN`. Giá trị lấy trong file `.env.local` (phần sau dấu `=`).
-3. `SUPABASE_URL` và `SUPABASE_PUBLISHABLE_KEY` đã có sẵn từ trước.
+File điều khiển: `.github/workflows/kiem-thu.yml` (chạy test) và `.github/workflows/deploy.yml` (cập nhật web thật).
 
-**Xem kết quả:**
-1. Vào tab **Actions** trên GitHub → chọn **Kiểm thử tự động**.
-2. Dấu ✅ xanh = mọi test đạt. Dấu ❌ đỏ = có test hỏng.
-3. Bấm vào lần chạy → kéo xuống cuối → tải **bao-cao-kiem-thu** → giải nén → mở `index.html`. Test hỏng có kèm ảnh chụp màn hình và video.
+**Việc cần làm một lần (đã xong):** 6 secrets trong **Settings → Secrets and variables → Actions**: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `TEST_PASSWORD_ADMIN`, `TEST_PASSWORD_LAN`, `TEST_PASSWORD_HUNG`, `TEST_PASSWORD_TUAN`.
+
+**Bật chặn merge khi test hỏng (branch protection), làm một lần:**
+1. Repo `crm-sale` trên GitHub → **Settings** → **Branches** → **Add classic branch protection rule**.
+2. Ô **Branch name pattern**: gõ `main`.
+3. Đánh dấu **Require a pull request before merging**. Bỏ dấu ô "Require approvals" (vì chỉ có một người làm).
+4. Đánh dấu **Require status checks to pass before merging**, rồi ở ô tìm kiếm gõ `kiem-thu` và chọn nó. Đánh dấu thêm **Require branches to be up to date before merging**.
+5. Đánh dấu **Do not allow bypassing the above settings** (để cả chủ repo cũng phải đi qua PR).
+6. Bấm **Create**.
+
+Từ đó, không ai đẩy thẳng lên `main` được nữa, và PR chỉ merge được khi **kiem-thu** xanh.
+
+**Xem kết quả:** trong PR, bấm **Details** cạnh dòng kiem-thu. Hoặc tab **Actions** → **Kiểm thử tự động** → bấm vào lần chạy → kéo xuống cuối → tải **bao-cao-kiem-thu** → giải nén → mở `index.html`. Test hỏng có kèm ảnh chụp màn hình và video.
 
 **Chạy lại bằng tay:** tab Actions → **Kiểm thử tự động** → nút **Run workflow**.
+
+**Lưu ý về dữ liệu:** app dựng trong PR vẫn dùng chung kho dữ liệu Supabase với web thật. Hiện chấp nhận được vì test chỉ tạo khách `TEST-...` rồi tự xóa. Khi đội đã dùng app với khách thật, nên tạo một dự án Supabase riêng cho test.
 
 ## 5. Dữ liệu thử
 
