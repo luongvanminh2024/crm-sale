@@ -16,14 +16,20 @@ pub fn Home() -> Element {
             .filter(|d| db.is_stale(d, today))
             .map(|d| {
                 let s = db.stale_days(&d, today);
-                let cname = db.customer(d.cid).map(|c| c.name.clone()).unwrap_or_default();
+                let cname = db
+                    .customer(d.cid)
+                    .map(|c| c.name.clone())
+                    .unwrap_or_default();
                 (d, cname, s)
             })
             .collect();
-        stale.sort_by(|a, b| b.2.cmp(&a.2));
+        stale.sort_by_key(|d| std::cmp::Reverse(d.2));
         (tasks, stale)
     };
-    let overdue = tasks.iter().filter(|(_, a)| a.next.map(|n| n < today).unwrap_or(false)).count();
+    let overdue = tasks
+        .iter()
+        .filter(|(_, a)| a.next.map(|n| n < today).unwrap_or(false))
+        .count();
 
     rsx! {
         div { class: "page-head",

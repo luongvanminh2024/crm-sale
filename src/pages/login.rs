@@ -14,7 +14,11 @@ pub fn Login() -> Element {
     // Đã đăng nhập sẵn (mở lại trang): vào thẳng trang đầu.
     use_effect(move || {
         if *app.phase.read() == Phase::Ready {
-            navigator().replace(if app.is_admin() { Route::Dashboard {} } else { Route::Home {} });
+            navigator().replace(if app.is_admin() {
+                Route::Dashboard {}
+            } else {
+                Route::Home {}
+            });
         }
     });
 
@@ -46,7 +50,11 @@ pub fn Login() -> Element {
                 Ok(_) => match app.start().await {
                     StartResult::Ok { admin } => {
                         pass.set(String::new());
-                        navigator().replace(if admin { Route::Dashboard {} } else { Route::Home {} });
+                        navigator().replace(if admin {
+                            Route::Dashboard {}
+                        } else {
+                            Route::Home {}
+                        });
                     }
                     StartResult::NoProfile => err.set(Some(app.t("login_no_profile"))),
                     StartResult::Failed(e) => {
@@ -71,13 +79,22 @@ pub fn Login() -> Element {
                 Ok(()) => info.set(Some(app.t("forgot_sent"))),
                 Err(e) => {
                     e.log();
-                    err.set(Some(app.t(if e.status == 429 { "err_too_many" } else { "err_server" })));
+                    err.set(Some(app.t(if e.status == 429 {
+                        "err_too_many"
+                    } else {
+                        "err_server"
+                    })));
                 }
             }
         });
     };
 
-    let pipe = [(Stage::New, 92), (Stage::Quoted, 70), (Stage::Negotiating, 46), (Stage::Won, 28)];
+    let pipe = [
+        (Stage::New, 92),
+        (Stage::Quoted, 70),
+        (Stage::Negotiating, 46),
+        (Stage::Won, 28),
+    ];
     let has_err = err.read().is_some();
     let is_busy = *busy.read();
 

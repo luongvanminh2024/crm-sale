@@ -2,7 +2,9 @@
 #
 # Quy trình:
 #   1. Code mới được đẩy lên một nhánh riêng, rồi mở Pull Request (PR) vào nhánh main.
-#   2. File này tự chạy: dựng app từ code của PR, mở app ngay trên máy của GitHub
+#   2. File này tự chạy. Trước tiên soát code (lint, khoảng 1–2 phút): code có đúng
+#      kiểu trình bày chuẩn không (cargo fmt) và có lỗi hay chỗ viết dở không (cargo clippy).
+#      Soát code hỏng thì dừng ngay, không mất 10 phút dựng app. Đạt thì dựng app từ code của PR, mở app ngay trên máy của GitHub
 #      (địa chỉ http://localhost:8080, không đụng tới web thật), rồi chạy toàn bộ test.
 #   3. Test đạt hết (dấu ✓ xanh "kiem-thu" trong PR) thì mới bấm Merge vào main.
 #      Bật "branch protection" để GitHub tự chặn nút Merge khi test hỏng (xem test/HUONG-DAN.md).
@@ -51,6 +53,25 @@ jobs:
       - name: Lấy code của Pull Request về máy của GitHub
         uses: actions/checkout@v4
 
+      # ---------- Soát code (lint): nhanh, nên làm trước để hỏng thì biết ngay ----------
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Soát code - trình bày đúng chuẩn (cargo fmt)
+        run: |
+          if ! cargo fmt --check; then
+            echo "::error::Code chưa trình bày đúng chuẩn. Trên máy chạy: cargo fmt  rồi đẩy lên lại."
+            exit 1
+          fi
+
+      - name: Soát code - tìm lỗi và chỗ viết chưa tốt (cargo clippy)
+        # -D warnings: mọi cảnh báo đều tính là lỗi, để code luôn sạch.
+        run: cargo clippy --target wasm32-unknown-unknown --all-targets -- -D warnings
+
       - name: Kiểm tra đã khai báo đủ 6 secrets
         run: |
           thieu=""
@@ -63,12 +84,6 @@ jobs:
           fi
 
       # ---------- Dựng app (giống hệt deploy.yml) ----------
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
-
-      - uses: Swatinem/rust-cache@v2
-
       - name: Cài công cụ Dioxus (dx)
         run: |
           mkdir -p "$HOME/.local/bin"

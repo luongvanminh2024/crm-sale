@@ -184,7 +184,11 @@ fn CustomerForm(id: Option<Id>) -> Element {
     let staff = app.db.read().staff();
     let form = f.read().clone();
     let owner_sel = if form.owner == 0 {
-        if admin { staff.first().map(|u| u.id).unwrap_or(0) } else { me.id }
+        if admin {
+            staff.first().map(|u| u.id).unwrap_or(0)
+        } else {
+            me.id
+        }
     } else {
         form.owner
     };
@@ -209,7 +213,11 @@ fn CustomerForm(id: Option<Id>) -> Element {
     let name_err = show && form.name.trim().is_empty();
     let dup_msg = local_msg.or(server_msg);
     let phone_err = show && !phone_ok(&cur_phone);
-    let phone_err_key = if cur_phone.is_empty() { "err_phone" } else { "err_phone_format" };
+    let phone_err_key = if cur_phone.is_empty() {
+        "err_phone"
+    } else {
+        "err_phone_format"
+    };
     let is_busy = *busy.read();
     let back = match id {
         Some(i) => Route::CustomerDetail { id: i },
@@ -219,7 +227,11 @@ fn CustomerForm(id: Option<Id>) -> Element {
         Some(c) => c.name.clone(),
         None => app.t("nav_cust"),
     };
-    let title = app.t(if id.is_some() { "edit_cust" } else { "new_cust" });
+    let title = app.t(if id.is_some() {
+        "edit_cust"
+    } else {
+        "new_cust"
+    });
     let req = app.t("req");
     let cancel_to = back.clone();
 
@@ -249,7 +261,12 @@ fn CustomerForm(id: Option<Id>) -> Element {
             // Nhân viên không thấy khách của người khác, nên hỏi database xem số đã có chưa.
             let same_phone = existing_phone.as_deref() == Some(phone.as_str());
             if !same_phone {
-                match api::rpc::<_, Option<String>>("phone_owner", &serde_json::json!({ "p_phone": phone })).await {
+                match api::rpc::<_, Option<String>>(
+                    "phone_owner",
+                    &serde_json::json!({ "p_phone": phone }),
+                )
+                .await
+                {
                     Ok(Some(owner)) => {
                         server_dup.set(Some((phone.clone(), owner)));
                         busy.set(false);
@@ -264,7 +281,10 @@ fn CustomerForm(id: Option<Id>) -> Element {
                 }
             }
             let res = match id {
-                Some(i) => api::update::<_, CustomerRow>("customers", &format!("id=eq.{i}"), &c.to_row()).await,
+                Some(i) => {
+                    api::update::<_, CustomerRow>("customers", &format!("id=eq.{i}"), &c.to_row())
+                        .await
+                }
                 None => api::insert::<_, CustomerRow>("customers", &c.to_row()).await,
             };
             busy.set(false);
@@ -414,33 +434,50 @@ pub fn CustomerDetail(id: Id) -> Element {
 
     let data = {
         let db = app.db.read();
-        db.customer(id).filter(|c| db.can_see(&me, c)).cloned().map(|c| {
-            let owner = db.user_name(c.owner);
-            let deals: Vec<(Deal, i32)> = db
-                .deals_of(id)
-                .into_iter()
-                .map(|d| {
-                    let s = if db.is_stale(&d, today) { db.stale_days(&d, today) } else { 0 };
-                    (d, s)
-                })
-                .collect();
-            let acts: Vec<(Activity, String, String)> = db
-                .acts_of(id)
-                .into_iter()
-                .map(|a| {
-                    let by = db.user_name(a.by);
-                    let dn = a.did.and_then(|d| db.deal(d)).map(|d| d.name.clone()).unwrap_or_default();
-                    (a, by, dn)
-                })
-                .collect();
-            (c, owner, deals, acts)
-        })
+        db.customer(id)
+            .filter(|c| db.can_see(&me, c))
+            .cloned()
+            .map(|c| {
+                let owner = db.user_name(c.owner);
+                let deals: Vec<(Deal, i32)> = db
+                    .deals_of(id)
+                    .into_iter()
+                    .map(|d| {
+                        let s = if db.is_stale(&d, today) {
+                            db.stale_days(&d, today)
+                        } else {
+                            0
+                        };
+                        (d, s)
+                    })
+                    .collect();
+                let acts: Vec<(Activity, String, String)> = db
+                    .acts_of(id)
+                    .into_iter()
+                    .map(|a| {
+                        let by = db.user_name(a.by);
+                        let dn = a
+                            .did
+                            .and_then(|d| db.deal(d))
+                            .map(|d| d.name.clone())
+                            .unwrap_or_default();
+                        (a, by, dn)
+                    })
+                    .collect();
+                (c, owner, deals, acts)
+            })
     };
     let Some((c, owner, deals, acts)) = data else {
         return rsx! { NoAccess {} };
     };
     let empty = app.t("empty_value");
-    let or_empty = |s: &str| if s.is_empty() { empty.clone() } else { s.to_string() };
+    let or_empty = |s: &str| {
+        if s.is_empty() {
+            empty.clone()
+        } else {
+            s.to_string()
+        }
+    };
     let info: Vec<(String, String)> = vec![
         (app.t("zalo"), or_empty(&c.zalo)),
         (app.t("email"), or_empty(&c.email)),
