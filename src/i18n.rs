@@ -73,3 +73,80 @@ pub fn set_doc_lang(lang: Lang) {
         let _ = el.set_attribute("lang", if lang == Lang::En { "en" } else { "vi" });
     }
 }
+
+// ======================= UNIT TEST =======================
+// Kiểm tra file ngôn ngữ (quy tắc số 1 của dự án: mọi chữ nằm trong file ngôn ngữ,
+// thêm chữ mới phải thêm vào CẢ HAI file tiếng Việt và tiếng Anh).
+// Chạy bằng lệnh: cargo test
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::data::{ActType, Source, Stage};
+
+    /// Hai file vi.json và en.json phải có đúng cùng một bộ khóa.
+    /// Nếu hỏng: test in ra khóa nào thiếu ở file nào.
+    #[test]
+    fn hai_file_ngon_ngu_co_cung_khoa() {
+        let vi = table(Lang::Vi);
+        let en = table(Lang::En);
+        let mut thieu_en: Vec<&String> = vi.keys().filter(|k| !en.contains_key(*k)).collect();
+        let mut thieu_vi: Vec<&String> = en.keys().filter(|k| !vi.contains_key(*k)).collect();
+        thieu_en.sort();
+        thieu_vi.sort();
+        assert!(
+            thieu_en.is_empty(),
+            "Có trong vi.json nhưng thiếu trong en.json: {thieu_en:?}"
+        );
+        assert!(
+            thieu_vi.is_empty(),
+            "Có trong en.json nhưng thiếu trong vi.json: {thieu_vi:?}"
+        );
+    }
+
+    /// Không có chữ nào bị để trống trong cả hai file.
+    #[test]
+    fn khong_co_chu_bi_de_trong() {
+        for lang in [Lang::Vi, Lang::En] {
+            let mut trong: Vec<&String> = table(lang)
+                .iter()
+                .filter(|(_, v)| v.trim().is_empty())
+                .map(|(k, _)| k)
+                .collect();
+            trong.sort();
+            assert!(
+                trong.is_empty(),
+                "{lang:?}: các khóa bị để trống: {trong:?}"
+            );
+        }
+    }
+
+    /// Mọi giai đoạn deal, loại hoạt động, nguồn khách đều có chữ trong cả hai ngôn ngữ.
+    #[test]
+    fn moi_lua_chon_deu_co_chu() {
+        let mut khoa: Vec<&str> = Vec::new();
+        khoa.extend(Stage::ALL.map(|s| s.key()));
+        khoa.extend(ActType::ALL.map(|a| a.key()));
+        khoa.extend(Source::ALL.map(|s| s.key()));
+        for lang in [Lang::Vi, Lang::En] {
+            for k in &khoa {
+                assert!(table(lang).contains_key(*k), "{lang:?}: thiếu khóa {k}");
+            }
+        }
+    }
+
+    /// Khóa không có trong file thì hiện chính khóa đó (để dễ phát hiện chữ bị thiếu).
+    #[test]
+    fn khoa_khong_ton_tai_thi_hien_khoa() {
+        assert_eq!(tr(Lang::Vi, "khoa_khong_ton_tai"), "khoa_khong_ton_tai");
+    }
+
+    /// Chỗ trống dạng {ten} trong câu được thay bằng giá trị thật.
+    #[test]
+    fn thay_cho_trong_trong_cau() {
+        // Dùng một khóa giả để không phụ thuộc vào nội dung file ngôn ngữ.
+        assert_eq!(
+            trf(Lang::Vi, "{n} khách", &[("n", "5".to_string())]),
+            "5 khách"
+        );
+    }
+}

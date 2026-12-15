@@ -137,3 +137,158 @@ pub fn parse_ts_vn(s: &str) -> Option<Day> {
     let utc_min = date as i64 * 1440 + h * 60 + m - off;
     Some((utc_min + 7 * 60).div_euclid(1440) as Day)
 }
+
+// ======================= UNIT TEST =======================
+// Kiểm tra các hàm nhỏ về ngày tháng, tiền, số điện thoại.
+// Chạy bằng lệnh: cargo test
+// Mỗi test ghi rõ: đưa vào gì -> mong đợi ra gì.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // ---------- Ngày tháng ----------
+
+    /// Ngày 01/01/1970 là ngày số 0 (mốc tính ngày của máy tính).
+    #[test]
+    fn ngay_moc_1970_la_so_0() {
+        assert_eq!(days_from_civil(1970, 1, 1), 0);
+        assert_eq!(civil_from_days(0), (1970, 1, 1));
+    }
+
+    /// Đổi ngày thành số rồi đổi ngược lại phải ra đúng ngày cũ,
+    /// kể cả ngày 29/02 năm nhuận và ngày cuối năm.
+    #[test]
+    fn doi_ngay_qua_lai_khong_sai() {
+        for (y, m, d) in [(2024, 2, 29), (2026, 12, 31), (2027, 1, 1), (2000, 3, 1)] {
+            let so = days_from_civil(y, m, d);
+            assert_eq!(civil_from_days(so), (y, m, d));
+        }
+    }
+
+    /// Ngày 28/02/2026 cộng 1 ngày là 01/03/2026 (năm 2026 không nhuận).
+    #[test]
+    fn cong_mot_ngay_qua_cuoi_thang_2() {
+        let ngay = days_from_civil(2026, 2, 28) + 1;
+        assert_eq!(fmt_date(ngay), "01/03/2026");
+    }
+
+    /// Ngày hiện trên màn hình dạng dd/mm/yyyy, ô chọn ngày dùng yyyy-mm-dd.
+    #[test]
+    fn hien_ngay_dung_dinh_dang() {
+        let ngay = days_from_civil(2026, 12, 5);
+        assert_eq!(fmt_date(ngay), "05/12/2026");
+        assert_eq!(iso(ngay), "2026-12-05");
+    }
+
+    /// Đọc ngày "2026-12-15" (từ ô chọn ngày hoặc Supabase) ra đúng ngày.
+    #[test]
+    fn doc_ngay_dang_yyyy_mm_dd() {
+        assert_eq!(parse_iso("2026-12-15"), Some(days_from_civil(2026, 12, 15)));
+        assert_eq!(
+            parse_iso(" 2026-12-15 "),
+            Some(days_from_civil(2026, 12, 15))
+        );
+    }
+
+    /// Chuỗi ngày sai (tháng 13, ngày 0, chữ lung tung, rỗng) thì báo không đọc được.
+    #[test]
+    fn ngay_sai_thi_khong_doc() {
+        assert_eq!(parse_iso("2026-13-01"), None);
+        assert_eq!(parse_iso("2026-12-00"), None);
+        assert_eq!(parse_iso("abc"), None);
+        assert_eq!(parse_iso(""), None);
+    }
+
+    /// Lấy năm và tháng của một ngày (dùng cho số liệu "tháng này").
+    #[test]
+    fn lay_nam_thang() {
+        assert_eq!(year_month(days_from_civil(2026, 12, 15)), (2026, 12));
+    }
+
+    /// Supabase trả giờ quốc tế (UTC). Việt Nam nhanh hơn 7 tiếng,
+    /// nên 17:00 UTC ngày 14 đã là 00:00 ngày 15 ở Việt Nam.
+    #[test]
+    fn gio_supabase_doi_sang_ngay_viet_nam() {
+        let ngay15 = days_from_civil(2026, 12, 15);
+        assert_eq!(parse_ts_vn("2026-12-14T16:59:59+00:00"), Some(ngay15 - 1));
+        assert_eq!(parse_ts_vn("2026-12-14T17:00:00+00:00"), Some(ngay15));
+        assert_eq!(
+            parse_ts_vn("2026-12-14T17:00:00.123456+00:00"),
+            Some(ngay15)
+        );
+        assert_eq!(parse_ts_vn("2026-12-14T17:00:00Z"), Some(ngay15));
+        // Giờ đã ghi sẵn theo Việt Nam (+07:00) thì giữ nguyên ngày.
+        assert_eq!(parse_ts_vn("2026-12-15T00:30:00+07:00"), Some(ngay15));
+    }
+
+    /// Chuỗi thời điểm hỏng thì không đọc được (app sẽ dùng ngày hôm nay thay thế).
+    #[test]
+    fn thoi_diem_hong_thi_khong_doc() {
+        assert_eq!(parse_ts_vn(""), None);
+        assert_eq!(parse_ts_vn("hôm qua"), None);
+    }
+
+    // ---------- Tiền ----------
+
+    /// Tiếng Việt dùng dấu chấm ngăn hàng nghìn: 85.000.000 ₫
+    #[test]
+    fn tien_tieng_viet_dung_dau_cham() {
+        assert_eq!(money(85_000_000, Lang::Vi), "85.000.000 ₫");
+    }
+
+    /// Tiếng Anh dùng dấu phẩy: 85,000,000 ₫
+    #[test]
+    fn tien_tieng_anh_dung_dau_phay() {
+        assert_eq!(money(85_000_000, Lang::En), "85,000,000 ₫");
+    }
+
+    /// Số nhỏ không có dấu ngăn; số 0 hiện là "0 ₫".
+    #[test]
+    fn tien_so_nho_va_so_0() {
+        assert_eq!(money(0, Lang::Vi), "0 ₫");
+        assert_eq!(money(999, Lang::Vi), "999 ₫");
+        assert_eq!(money(1_000, Lang::Vi), "1.000 ₫");
+        assert_eq!(money(1_234_567, Lang::Vi), "1.234.567 ₫");
+    }
+
+    // ---------- Số điện thoại ----------
+
+    /// Bỏ khoảng trắng, dấu chấm, gạch ngang: "0905 555.401" -> "0905555401".
+    #[test]
+    fn sdt_bo_khoang_trang_va_dau() {
+        assert_eq!(normalize_phone("0905 555 401"), "0905555401");
+        assert_eq!(normalize_phone("0905.555.401"), "0905555401");
+        assert_eq!(normalize_phone("0905-555-401"), "0905555401");
+    }
+
+    /// Đầu số quốc tế +84 đổi thành 0: "+84 905 555 401" -> "0905555401".
+    #[test]
+    fn sdt_doi_84_thanh_0() {
+        assert_eq!(normalize_phone("+84 905 555 401"), "0905555401");
+        assert_eq!(normalize_phone("+84905555401"), "0905555401");
+    }
+
+    /// Không có chữ số nào thì kết quả rỗng (app báo "thiếu số điện thoại").
+    #[test]
+    fn sdt_khong_co_so_thi_rong() {
+        assert_eq!(normalize_phone(""), "");
+        assert_eq!(normalize_phone("không có"), "");
+    }
+
+    // ---------- Chữ viết tắt cho ảnh đại diện ----------
+
+    /// Lấy chữ đầu của từ đầu và từ cuối: "Nguyễn Văn An" -> "NA".
+    #[test]
+    fn chu_viet_tat_tu_dau_va_tu_cuoi() {
+        assert_eq!(initials("Nguyễn Văn An"), "NA");
+        assert_eq!(initials("trần thị lan"), "TL");
+    }
+
+    /// Tên một chữ thì chỉ một ký tự; tên rỗng thì rỗng. Dấu tiếng Việt giữ nguyên.
+    #[test]
+    fn chu_viet_tat_ten_ngan() {
+        assert_eq!(initials("Hùng"), "H");
+        assert_eq!(initials(""), "");
+        assert_eq!(initials("Đặng Ánh"), "ĐÁ");
+    }
+}

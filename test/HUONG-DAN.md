@@ -136,3 +136,30 @@ Từ đó, không ai đẩy thẳng lên `main` được nữa, và PR chỉ mer
 | G6 | Người thật bấm dưới 30 giây trên điện thoại (test chỉ đo app có chậm không) |
 | H10 | Đổi ngày lúc nửa đêm giờ Việt Nam |
 | K5 | Điện thoại thật: Safari trên iPhone, Chrome trên Android |
+
+## 7. Unit test (cargo test): kiểm tra từng hàm nhỏ
+
+Ngoài bộ test bấm trên trình duyệt ở trên, dự án có **unit test**: kiểm tra riêng từng hàm nhỏ trong code Rust (tính ngày, định dạng tiền, số điện thoại, deal nằm im, ai xem được khách nào...). Chạy trong vài giây, không cần mở app, không cần mật khẩu, không đụng Supabase. Danh sách: `test-plan.md` nhóm **M**.
+
+**Test nằm ở đâu:** theo thói quen chung của Rust, test nằm ngay **cuối file code** mà nó kiểm tra, trong phần bắt đầu bằng `#[cfg(test)] mod tests`. Ví dụ cuối `src/util.rs`:
+
+```rust
+/// Đầu số quốc tế +84 đổi thành 0: "+84 905 555 401" -> "0905555401".
+#[test]
+fn sdt_doi_84_thanh_0() {
+    assert_eq!(normalize_phone("+84 905 555 401"), "0905555401");
+}
+```
+
+Đọc: dòng `///` là chú thích tiếng Việt. `assert_eq!(A, B)` nghĩa là "A phải bằng B". `assert!(X)` nghĩa là "X phải đúng".
+
+**Chạy trên máy:** mở PowerShell ở thư mục gốc dự án (không phải thư mục `test`):
+
+```powershell
+cd D:\ClaudeWorkspace\WebAppCRM
+cargo test                 # chạy tất cả unit test
+cargo test sdt             # chỉ chạy các test có chữ "sdt" trong tên
+```
+
+Kết quả cuối cùng có dạng `test result: ok. 48 passed; 0 failed`. Có test hỏng thì dòng đó ghi `FAILED`, phía trên in tên test, giá trị thật (`left`) và giá trị mong đợi (`right`).
+

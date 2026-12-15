@@ -399,3 +399,134 @@ pub fn Import() -> Element {
         }
     }
 }
+
+// ======================= UNIT TEST =======================
+// Kiểm tra cách app soát từng dòng của file Excel trước khi nhập.
+// Chạy bằng lệnh: cargo test
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Dữ liệu sẵn có: nhân viên Lan (đang làm), Tuấn (đã khóa), admin Hùng,
+    /// và một khách đã có số 0905555401.
+    fn du_lieu() -> Db {
+        let nguoi = |id: Id, email: &str, role: Role, active: bool| User {
+            id,
+            name: email.into(),
+            email: email.into(),
+            role,
+            active,
+        };
+        Db {
+            users: vec![
+                nguoi(1, "hung@congty.vn", Role::Admin, true),
+                nguoi(2, "lan@congty.vn", Role::Staff, true),
+                nguoi(3, "tuan@congty.vn", Role::Staff, false),
+            ],
+            customers: vec![Customer {
+                id: 10,
+                name: "Khách cũ".into(),
+                phone: "0905555401".into(),
+                email: String::new(),
+                zalo: String::new(),
+                addr: String::new(),
+                source: Source::Facebook,
+                owner: 2,
+                note: String::new(),
+                created: 0,
+            }],
+            deals: vec![],
+            acts: vec![],
+        }
+    }
+
+    /// Một dòng Excel: tên, SĐT, email nhân viên phụ trách (các cột khác để trống).
+    fn dong(ten: &str, sdt: &str, email_nv: &str) -> ImpRow {
+        row([ten, sdt, "", "", "", "Facebook", email_nv, ""])
+    }
+
+    /// Dòng đủ thông tin, số mới, giao cho nhân viên đang làm: hợp lệ.
+    /// Email nhân viên viết hoa hay có khoảng trắng vẫn nhận ra.
+    #[test]
+    fn dong_dung_thi_hop_le() {
+        let ket_qua = check_rows(
+            &du_lieu(),
+            &[
+                dong("Khách A", "0912 345 678", "lan@congty.vn"),
+                dong("Khách B", "0912345679", " LAN@congty.vn "),
+            ],
+        );
+        assert_eq!(ket_qua, vec![None, None]);
+    }
+
+    /// Mỗi loại lỗi được báo đúng tên lỗi:
+    /// thiếu tên, thiếu SĐT, trùng khách đã có, nhân viên không tồn tại,
+    /// nhân viên đã bị khóa, giao cho admin.
+    #[test]
+    fn moi_loai_loi_bao_dung() {
+        let ket_qua = check_rows(
+            &du_lieu(),
+            &[
+                dong("  ", "0912345678", "lan@congty.vn"),
+                dong("Khách A", "", "lan@congty.vn"),
+                dong("Khách B", "+84 905 555 401", "lan@congty.vn"),
+                dong("Khách C", "0912345670", "ai@congty.vn"),
+                dong("Khách D", "0912345671", "tuan@congty.vn"),
+                dong("Khách E", "0912345672", "hung@congty.vn"),
+            ],
+        );
+        assert_eq!(
+            ket_qua,
+            vec![
+                Some("e_name"),
+                Some("e_phone"),
+                Some("e_dup"),
+                Some("e_owner"),
+                Some("e_owner"),
+                Some("e_owner"),
+            ]
+        );
+    }
+
+    /// Hai dòng trong CÙNG file trùng số: dòng đầu nhập, dòng sau báo trùng trong file.
+    #[test]
+    fn trung_so_trong_cung_file() {
+        let ket_qua = check_rows(
+            &du_lieu(),
+            &[
+                dong("Khách A", "0912345678", "lan@congty.vn"),
+                dong("Khách A lặp", "0912.345.678", "lan@congty.vn"),
+            ],
+        );
+        assert_eq!(ket_qua, vec![None, Some("e_dup_file")]);
+    }
+
+    /// Dòng lỗi phía trước KHÔNG giữ chỗ số điện thoại: dòng sau cùng số vẫn nhập được.
+    #[test]
+    fn dong_loi_khong_giu_cho_so() {
+        let ket_qua = check_rows(
+            &du_lieu(),
+            &[
+                dong("Khách A", "0912345678", "ai@congty.vn"),
+                dong("Khách A", "0912345678", "lan@congty.vn"),
+            ],
+        );
+        assert_eq!(ket_qua, vec![Some("e_owner"), None]);
+    }
+
+    /// File ví dụ có cả dòng đúng và dòng lỗi, và mọi tên lỗi đều có chữ trong file ngôn ngữ.
+    #[test]
+    fn file_vi_du_co_ca_dong_dung_va_dong_loi() {
+        // Kho chưa có khách nào, Lan và Tuấn đều đang làm việc.
+        let mut db = du_lieu();
+        db.customers.clear();
+        db.users[2].active = true;
+        let ket_qua = check_rows(&db, &demo_rows());
+        assert!(ket_qua.iter().any(|e| e.is_none()));
+        assert!(ket_qua.iter().any(|e| e.is_some()));
+        for loi in ["e_name", "e_phone", "e_dup", "e_dup_file", "e_owner"] {
+            assert_ne!(crate::i18n::tr(crate::i18n::Lang::Vi, loi), loi);
+            assert_ne!(crate::i18n::tr(crate::i18n::Lang::En, loi), loi);
+        }
+    }
+}
