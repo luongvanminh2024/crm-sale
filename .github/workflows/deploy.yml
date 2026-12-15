@@ -1,0 +1,62 @@
+# Dựng app trên máy của GitHub (Ubuntu 24.04) rồi đưa bản đã dựng sang nhánh `deploy`.
+# Vercel chỉ việc treo các file trong nhánh `deploy` lên mạng (không cần dựng gì).
+# Cần 2 Repository secrets trong GitHub: SUPABASE_URL và SUPABASE_PUBLISHABLE_KEY (giá trị công khai của app).
+name: Dựng app và cập nhật nhánh deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+      DX_VERSION: 0.7.10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Kiểm tra 2 biến Supabase
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::error::Chưa khai báo SUPABASE_URL hoặc SUPABASE_PUBLISHABLE_KEY trong Settings > Secrets and variables > Actions"
+            exit 1
+          fi
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Cài công cụ Dioxus (dx)
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -sSfL "https://github.com/DioxusLabs/dioxus/releases/download/v${DX_VERSION}/dx-x86_64-unknown-linux-gnu.tar.gz" \
+            | tar xz -C "$HOME/.local/bin" dx
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Dựng bản chính thức
+        run: dx bundle --platform web --release --out-dir dist
+
+      - name: Đưa bản dựng sang nhánh deploy
+        run: |
+          rm -rf out && mkdir out
+          cp -r dist/public out/public
+          cp deploy/vercel.json out/vercel.json
+          cd out
+          git init -q -b deploy
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Bản dựng từ ${GITHUB_SHA::7}"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" deploy

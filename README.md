@@ -12,7 +12,7 @@ Web quản lý khách hàng cho đội sale nhỏ (3–10 người): lưu khách
 |---|---|
 | Giao diện | Rust + [Dioxus](https://dioxuslabs.com) 0.7 (chạy trên trình duyệt bằng WebAssembly) |
 | Dữ liệu, đăng nhập | [Supabase](https://supabase.com) (Postgres + Auth, khóa phân quyền theo từng dòng) |
-| Đưa lên mạng | Vercel (bước sau) |
+| Đưa lên mạng | GitHub Actions dựng app, Vercel treo lên mạng (xem `doc/huong-dan-vercel.md`) |
 
 ## Chuẩn bị máy
 

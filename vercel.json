@@ -1,8 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": null,
-  "installCommand": "echo 'Rust được cài trong vercel-build.sh'",
-  "buildCommand": "bash vercel-build.sh",
-  "outputDirectory": "dist/public",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "git": { "deploymentEnabled": { "main": false } }
 }
