@@ -4,7 +4,7 @@
 #   1. Code mới được đẩy lên một nhánh riêng, rồi mở Pull Request (PR) vào nhánh main.
 #   2. File này tự chạy. Trước tiên soát code (lint, khoảng 1–2 phút): code có đúng
 #      kiểu trình bày chuẩn không (cargo fmt) và có lỗi hay chỗ viết dở không (cargo clippy).
-#      Soát code hỏng thì dừng ngay, không mất 10 phút dựng app. Đạt thì dựng app từ code của PR, mở app ngay trên máy của GitHub
+#      Sau đó chạy unit test (cargo test). Soát code hoặc unit test hỏng thì dừng ngay, không mất 10 phút dựng app. Đạt thì dựng app từ code của PR, mở app ngay trên máy của GitHub
 #      (địa chỉ http://localhost:8080, không đụng tới web thật), rồi chạy toàn bộ test.
 #   3. Test đạt hết (dấu ✓ xanh "kiem-thu" trong PR) thì mới bấm Merge vào main.
 #      Bật "branch protection" để GitHub tự chặn nút Merge khi test hỏng (xem test/HUONG-DAN.md).
@@ -71,6 +71,10 @@ jobs:
       - name: Soát code - tìm lỗi và chỗ viết chưa tốt (cargo clippy)
         # -D warnings: mọi cảnh báo đều tính là lỗi, để code luôn sạch.
         run: cargo clippy --target wasm32-unknown-unknown --all-targets -- -D warnings
+
+      - name: Unit test - kiểm tra từng hàm nhỏ (cargo test)
+        # Chạy các test ở cuối file code (phần "mod tests"). Vài giây, không cần mở app hay Supabase.
+        run: cargo test
 
       - name: Kiểm tra đã khai báo đủ 6 secrets
         run: |

@@ -612,3 +612,36 @@ pub fn CustomerDetail(id: Id) -> Element {
         }
     }
 }
+
+// ======================= UNIT TEST =======================
+// Kiểm tra quy tắc số điện thoại hợp lệ khi thêm/sửa khách.
+// Chạy bằng lệnh: cargo test
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Số di động 10 số và số bàn 10 số là hợp lệ.
+    #[test]
+    fn sdt_hop_le() {
+        assert!(phone_ok("0905555401"));
+        assert!(phone_ok("0285551402"));
+    }
+
+    /// Hợp lệ khi có từ 8 đến 12 chữ số: 7 số là quá ngắn, 13 số là quá dài.
+    #[test]
+    fn sdt_tu_8_den_12_so() {
+        assert!(!phone_ok("0905555"));
+        assert!(phone_ok("09055554"));
+        assert!(phone_ok("090555540123"));
+        assert!(!phone_ok("0905555401234"));
+    }
+
+    /// Có chữ cái hoặc ký tự lạ thì không hợp lệ.
+    /// (Khoảng trắng và +84 được làm sạch trước khi kiểm tra, xem util.rs.)
+    #[test]
+    fn sdt_co_chu_thi_khong_hop_le() {
+        assert!(!phone_ok("09055554ab"));
+        assert!(!phone_ok(""));
+        assert!(phone_ok(&normalize_phone("+84 905 555 401")));
+    }
+}

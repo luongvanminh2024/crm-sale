@@ -92,7 +92,7 @@ Lưu ý: phần **C13** trong nhóm C gọi thẳng vào Supabase (không qua gi
 **Quy trình mỗi lần có thay đổi:**
 1. Code mới được đẩy lên một **nhánh riêng** (không đẩy thẳng lên `main`).
 2. Mở một **Pull Request (PR)** từ nhánh đó vào `main`. PR giống như một "đề nghị gộp code" có chỗ để xem thay đổi và bình luận.
-3. GitHub tự chạy **kiem-thu**. Bước đầu là **soát code (lint)**, mất khoảng 1–2 phút: `cargo fmt` xem code có trình bày đúng chuẩn không, `cargo clippy` tìm lỗi hay chỗ viết chưa tốt. Hỏng ở đây thì dừng luôn, khỏi chờ phần sau. Đạt thì GitHub dựng app từ code của PR, mở app ngay trên máy của GitHub (không đụng tới web thật), rồi chạy toàn bộ test. Mất khoảng 10 phút.
+3. GitHub tự chạy **kiem-thu**. Bước đầu là **soát code (lint)**, mất khoảng 1–2 phút: `cargo fmt` xem code có trình bày đúng chuẩn không, `cargo clippy` tìm lỗi hay chỗ viết chưa tốt. Tiếp theo là **unit test** (`cargo test`, xem mục 7). Hỏng ở đây thì dừng luôn, khỏi chờ phần sau. Đạt thì GitHub dựng app từ code của PR, mở app ngay trên máy của GitHub (không đụng tới web thật), rồi chạy toàn bộ test. Mất khoảng 10 phút.
 4. Trong trang PR hiện dấu ✓ xanh (đạt) hoặc ✗ đỏ (có test hỏng) cạnh dòng **kiem-thu**.
 5. Xanh thì bấm **Merge pull request**. Code vào `main`, GitHub tự dựng lại app và cập nhật web thật trên Vercel (file `deploy.yml`).
 6. Đỏ thì nút Merge bị khóa (khi đã bật branch protection ở dưới). Sửa code trên cùng nhánh, đẩy lên lại, test tự chạy lại.
@@ -136,3 +136,30 @@ Từ đó, không ai đẩy thẳng lên `main` được nữa, và PR chỉ mer
 | G6 | Người thật bấm dưới 30 giây trên điện thoại (test chỉ đo app có chậm không) |
 | H10 | Đổi ngày lúc nửa đêm giờ Việt Nam |
 | K5 | Điện thoại thật: Safari trên iPhone, Chrome trên Android |
+
+## 7. Unit test (cargo test): kiểm tra từng hàm nhỏ
+
+Ngoài bộ test bấm trên trình duyệt ở trên, dự án có **unit test**: kiểm tra riêng từng hàm nhỏ trong code Rust (tính ngày, định dạng tiền, số điện thoại, deal nằm im, ai xem được khách nào...). Chạy trong vài giây, không cần mở app, không cần mật khẩu, không đụng Supabase. Danh sách: `test-plan.md` nhóm **M**.
+
+**Test nằm ở đâu:** theo thói quen chung của Rust, test nằm ngay **cuối file code** mà nó kiểm tra, trong phần bắt đầu bằng `#[cfg(test)] mod tests`. Ví dụ cuối `src/util.rs`:
+
+```rust
+/// Đầu số quốc tế +84 đổi thành 0: "+84 905 555 401" -> "0905555401".
+#[test]
+fn sdt_doi_84_thanh_0() {
+    assert_eq!(normalize_phone("+84 905 555 401"), "0905555401");
+}
+```
+
+Đọc: dòng `///` là chú thích tiếng Việt. `assert_eq!(A, B)` nghĩa là "A phải bằng B". `assert!(X)` nghĩa là "X phải đúng".
+
+**Chạy trên máy:** mở PowerShell ở thư mục gốc dự án (không phải thư mục `test`):
+
+```powershell
+cd D:\ClaudeWorkspace\WebAppCRM
+cargo test                 # chạy tất cả unit test
+cargo test sdt             # chỉ chạy các test có chữ "sdt" trong tên
+```
+
+Kết quả cuối cùng có dạng `test result: ok. 48 passed; 0 failed`. Trên GitHub, bước **Unit test** trong kiem-thu chạy đúng lệnh này cho mỗi Pull Request. Có test hỏng thì dòng đó ghi `FAILED`, phía trên in tên test, giá trị thật (`left`) và giá trị mong đợi (`right`).
+

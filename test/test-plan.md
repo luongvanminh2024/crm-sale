@@ -253,6 +253,26 @@ Thử vào **ngày N** để so với bảng ở mục 3.3.
 | L2 | – | **Nhờ Claude làm**: tìm trong bản app đã build xem có lẫn `SUPABASE_SECRET_KEY` hay không | Không có. Chỉ có `SUPABASE_URL` và key công khai (publishable) | |
 | L3 | – | Làm vài thao tác rồi mở Console của trình duyệt (F12) | Không in ra mật khẩu, token hay key | |
 
+### M. Unit test: kiểm tra từng hàm nhỏ (tự động, không cần trình duyệt)
+
+Các test này nằm ngay **cuối file code** (phần `mod tests`), chạy bằng lệnh `cargo test` ở thư mục gốc dự án, mất vài giây. Chúng không mở app và không gọi Supabase. Cách chạy: xem `HUONG-DAN.md` mục 7.
+
+| Mã | File code | Kiểm tra gì |
+|---|---|---|
+| M1 | `src/util.rs` | Ngày tháng: đổi qua lại, năm nhuận, hiện dd/mm/yyyy, đọc yyyy-mm-dd, ngày sai thì bỏ qua |
+| M2 | `src/util.rs` | Giờ Supabase (UTC) đổi sang ngày Việt Nam: 17:00 UTC đã là ngày hôm sau |
+| M3 | `src/util.rs` | Tiền: `85.000.000 ₫` (tiếng Việt), `85,000,000 ₫` (tiếng Anh) |
+| M4 | `src/util.rs` | Số điện thoại: bỏ khoảng trắng, dấu chấm, gạch; đổi `+84` thành `0` |
+| M5 | `src/util.rs` | Chữ viết tắt ảnh đại diện: "Nguyễn Văn An" thành "NA" |
+| M6 | `src/data.rs` | Deal nằm im: đếm từ lần hoạt động gần nhất của deal; quá 3 ngày mới tính; deal đã đóng không tính |
+| M7 | `src/data.rs` | Việc cần làm hôm nay: hẹn hôm nay hoặc trễ hẹn; trễ lâu nhất lên đầu; chỉ khách mình được xem |
+| M8 | `src/data.rs` | Nhân viên chỉ thấy khách và deal của mình; admin thấy hết |
+| M9 | `src/data.rs` | Trùng số điện thoại (kể cả gõ kiểu khác); sửa khách không báo trùng với chính mình |
+| M10 | `src/data.rs` | Xóa khách thì xóa luôn deal và hoạt động; lịch sử mới nhất ở trên; giai đoạn deal, nguồn khách |
+| M11 | `src/i18n.rs` | Hai file ngôn ngữ có cùng bộ khóa, không chữ nào để trống, mọi lựa chọn đều có chữ |
+| M12 | `src/pages/customers.rs` | Số điện thoại hợp lệ: 8 đến 12 chữ số |
+| M13 | `src/pages/import.rs` | Soát từng dòng Excel: thiếu tên, thiếu SĐT, trùng khách đã có, trùng trong file, nhân viên sai hoặc đã khóa |
+
 ## 6. Những phần đã biết là chưa xong
 
 Khi đọc code (ngày 15/12/2026), mình thấy mấy chỗ sau chưa làm xong. Các tình huống liên quan nhiều khả năng sẽ ra **"Chưa làm được"**; vẫn nên giữ trong danh sách để thử lại khi đã làm xong.
