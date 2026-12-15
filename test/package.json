@@ -1,0 +1,16 @@
+{
+  "name": "crm-sale-kiem-thu",
+  "private": true,
+  "description": "Test tự động cho CRM Sale, viết theo test-plan.md",
+  "scripts": {
+    "cai-trinh-duyet": "playwright install chromium",
+    "test": "playwright test",
+    "xem-chay": "playwright test --headed",
+    "giao-dien": "playwright test --ui",
+    "bao-cao": "playwright show-report bao-cao"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@types/node": "^22.0.0"
+  }
+}

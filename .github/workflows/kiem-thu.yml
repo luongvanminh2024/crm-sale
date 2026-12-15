@@ -1,0 +1,84 @@
+# KIỂM THỬ TỰ ĐỘNG (CI) — chạy bộ test trong thư mục test/ trên máy của GitHub.
+#
+# Khi nào chạy?
+#   1. Sau mỗi lần "Dựng app và cập nhật nhánh deploy" chạy xong thành công
+#      (tức là mỗi lần đưa code mới lên nhánh main, kể cả khi chỉ sửa test).
+#      Đợi 2 phút cho Vercel cập nhật trang rồi mới thử.
+#   2. Bấm tay: vào tab Actions > "Kiểm thử tự động" > nút "Run workflow".
+#
+# Cần 6 "Repository secrets" (Settings > Secrets and variables > Actions):
+#   SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY (đã có sẵn),
+#   TEST_PASSWORD_ADMIN, TEST_PASSWORD_LAN, TEST_PASSWORD_HUNG, TEST_PASSWORD_TUAN (lấy trong .env.local).
+#
+# Xem kết quả: tab Actions > bấm vào lần chạy > tải "bao-cao-kiem-thu" ở cuối trang, giải nén, mở index.html.
+name: Kiểm thử tự động
+
+on:
+  workflow_run:
+    workflows: ["Dựng app và cập nhật nhánh deploy"]
+    types: [completed]
+  workflow_dispatch:
+
+# Không cho 2 lần kiểm thử chạy cùng lúc (vì dùng chung một kho dữ liệu Supabase).
+concurrency:
+  group: kiem-thu
+  cancel-in-progress: false
+
+jobs:
+  kiem-thu:
+    # Nếu được gọi sau khi dựng app: chỉ chạy khi việc dựng app thành công.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: test
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+      TEST_PASSWORD_ADMIN: ${{ secrets.TEST_PASSWORD_ADMIN }}
+      TEST_PASSWORD_LAN: ${{ secrets.TEST_PASSWORD_LAN }}
+      TEST_PASSWORD_HUNG: ${{ secrets.TEST_PASSWORD_HUNG }}
+      TEST_PASSWORD_TUAN: ${{ secrets.TEST_PASSWORD_TUAN }}
+    steps:
+      - name: Lấy code về máy của GitHub
+        uses: actions/checkout@v4
+
+      - name: Kiểm tra đã khai báo đủ 6 secrets
+        run: |
+          thieu=""
+          for ten in SUPABASE_URL SUPABASE_PUBLISHABLE_KEY TEST_PASSWORD_ADMIN TEST_PASSWORD_LAN TEST_PASSWORD_HUNG TEST_PASSWORD_TUAN; do
+            if [ -z "${!ten}" ]; then thieu="$thieu $ten"; fi
+          done
+          if [ -n "$thieu" ]; then
+            echo "::error::Chưa khai báo secrets:$thieu (Settings > Secrets and variables > Actions)"
+            exit 1
+          fi
+
+      - name: Đợi 2 phút cho Vercel cập nhật bản mới
+        if: github.event_name == 'workflow_run'
+        run: sleep 120
+
+      - name: Cài Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: test/package-lock.json
+
+      - name: Cài thư viện test (Playwright)
+        run: npm ci
+
+      - name: Cài trình duyệt Chrome cho test
+        run: npx playwright install --with-deps chromium
+
+      - name: Chạy toàn bộ test
+        run: npx playwright test
+
+      - name: Lưu báo cáo để tải về xem
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: bao-cao-kiem-thu
+          path: test/bao-cao/
+          retention-days: 14

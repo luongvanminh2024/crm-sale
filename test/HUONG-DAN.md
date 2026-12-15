@@ -1,0 +1,122 @@
+# Hướng dẫn test tự động CRM Sale
+
+Thư mục này chứa **bộ test tự động**: máy tự mở trình duyệt, tự bấm và gõ như người dùng thật, rồi so kết quả với `test-plan.md`. Không cần biết code vẫn đọc và chạy được.
+
+## 1. Trong thư mục có gì
+
+```
+test/
+├── HUONG-DAN.md          ← file này
+├── test-plan.md          ← kế hoạch kiểm thử (danh sách tình huống A1, B4, C13...)
+├── cac-test/             ← CÁC TEST, mỗi file là một nhóm trong test-plan.md
+│   ├── 00-chuan-bi.setup.ts       chạy đầu tiên: đăng nhập sẵn 4 tài khoản, dọn dữ liệu cũ
+│   ├── A-giao-dien-ngon-ngu.spec.ts
+│   ├── B-dang-nhap.spec.ts
+│   ├── C-phan-quyen.spec.ts       ← quan trọng nhất
+│   ├── D-nhan-vien.spec.ts
+│   ├── E-khach-hang.spec.ts
+│   ├── F-deal.spec.ts
+│   ├── G-hoat-dong.spec.ts
+│   ├── H-trang-chu.spec.ts
+│   ├── I-admin.spec.ts
+│   ├── J-import-excel.spec.ts
+│   ├── K-dien-thoai.spec.ts
+│   ├── L-an-toan.spec.ts
+│   └── 99-don-dep.teardown.ts     chạy cuối cùng: xóa dữ liệu thử
+├── tro-giup/             ← các thao tác dùng chung (đăng nhập, tạo khách thử...). Thường không cần mở.
+├── playwright.config.ts  ← cấu hình. Thường không cần sửa.
+└── package.json          ← danh sách lệnh và thư viện
+```
+
+## 2. Đọc một test như thế nào
+
+Mỗi test có tên bắt đầu bằng **mã tình huống trong test-plan.md**, kèm chú thích tiếng Việt. Ví dụ trong `E-khach-hang.spec.ts`:
+
+```ts
+test('E6 · Hùng nhập số đã có của khách Lan: không cho lưu, chỉ báo tên người phụ trách', ...
+  // Kết quả đúng: báo "khách này đang do Lan phụ trách", nút Lưu bị khóa,
+  // và Hùng KHÔNG thấy tên hay thông tin nào khác của khách đó.
+  await page.getByLabel('Số điện thoại').fill('0905551234');      ← gõ số vào ô "Số điện thoại"
+  await page.getByRole('button', { name: 'Lưu' }).click();         ← bấm nút "Lưu"
+  await expect(page.getByRole('alert')).toHaveText('...Lan phụ trách...');  ← phải thấy dòng báo này
+```
+
+Cách đọc nhanh:
+- `fill(...)` = gõ chữ vào ô. `click()` = bấm. `selectOption(...)` = chọn trong danh sách thả xuống.
+- `expect(...).toBeVisible()` = **phải thấy** trên màn hình. `toHaveCount(0)` = **không được thấy**.
+- `test.step('...')` = một bước nhỏ, tên bước hiện trong báo cáo.
+- `moAppBang(browser, 'lan', ...)` = mở một cửa sổ mới, đã đăng nhập bằng tài khoản Lan.
+- `test.fixme(...)` = tình huống **chưa làm được** vì app chưa có chức năng đó (xem test-plan.md mục 6). Báo cáo ghi là "skipped". Khi app làm xong chức năng, đổi `test.fixme` thành `test`.
+
+## 3. Chạy trên máy mình
+
+**Cần có:** Node.js (bản 20 trở lên) và file `.env.local` ở thư mục gốc dự án, có các dòng `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` và 4 dòng `TEST_PASSWORD_...`. Bộ test tự đọc file này, không in mật khẩu ra màn hình.
+
+Mở PowerShell trong thư mục `test`:
+
+```powershell
+cd D:\ClaudeWorkspace\WebAppCRM\test
+npm install                 # chỉ cần làm lần đầu
+npm run cai-trinh-duyet     # chỉ cần làm lần đầu: tải Chrome dành riêng cho test
+```
+
+Sau đó chọn một trong các cách chạy:
+
+| Lệnh | Dùng khi |
+|---|---|
+| `npm run xem-chay` | Muốn **nhìn thấy** trình duyệt tự bấm từng bước |
+| `npm run giao-dien` | Mở **màn hình điều khiển**: chọn từng test để chạy, xem lại từng bước, có ảnh chụp mỗi bước. Cách xem: bấm `>` để mở nhóm, bấm vào **một test**, rồi bấm từng bước trong ô **Actions** để xem ảnh trang web (thẻ Before / After = trước / sau khi bấm). Muốn thấy cửa sổ Chrome bấm trực tiếp: mở **TESTING OPTIONS** (góc dưới trái), đánh dấu **Show browser** |
+| `npm test` | Chạy nhanh, không hiện trình duyệt |
+| `npm run bao-cao` | Mở trang báo cáo của lần chạy gần nhất |
+
+Chỉ chạy một nhóm: thêm tên file, ví dụ `npm run xem-chay -- C-phan-quyen`. Chỉ chạy một tình huống: `npm test -- -g "E6"`.
+
+**Nếu PowerShell báo "running scripts is disabled"**: gõ `npm.cmd` thay cho `npm`, và `npx.cmd` thay cho `npx` (ví dụ `npm.cmd run giao-dien`).
+
+**Tự bấm từng bước** (máy dừng lại, anh bấm thì máy mới làm bước tiếp theo):
+
+```powershell
+npx playwright test C-phan-quyen -g "C7" --debug
+```
+
+Một cửa sổ "Playwright Inspector" hiện ra bên cạnh trình duyệt. Bấm nút **Step over** để làm từng bước một, hoặc nút **▶ Resume** để chạy tiếp tới hết.
+
+Lưu ý: phần **C13** trong nhóm C gọi thẳng vào Supabase (không qua giao diện) nên không có trình duyệt để xem; các test này chỉ hiện kết quả Đạt/Hỏng.
+
+**Bộ test chạy trên trang thật** `https://crm-sale-6cz8.vercel.app`. Muốn thử bản đang chạy trên máy (`.\chay-app.ps1`), gõ trước: `$env:BASE_URL="http://127.0.0.1:8080"`.
+
+## 4. Chạy trên GitHub (CI)
+
+**CI** là "máy kiểm tra tự động" của GitHub: mỗi khi có code mới đưa lên nhánh `main`, GitHub tự dựng app, đưa lên Vercel, rồi **tự chạy toàn bộ test này** trên một máy của GitHub. Nhờ vậy, nếu một thay đổi làm hỏng chức năng cũ, mình biết ngay mà không phải tự bấm thử lại từ đầu.
+
+File điều khiển: `.github/workflows/kiem-thu.yml`.
+
+**Việc cần làm một lần:** thêm 4 mật khẩu tài khoản thử vào GitHub (GitHub giữ bí mật, không ai đọc lại được, kể cả trong nhật ký chạy):
+1. Mở repo `crm-sale` trên GitHub → **Settings** → **Secrets and variables** → **Actions**.
+2. Bấm **New repository secret**, thêm lần lượt 4 cái: `TEST_PASSWORD_ADMIN`, `TEST_PASSWORD_LAN`, `TEST_PASSWORD_HUNG`, `TEST_PASSWORD_TUAN`. Giá trị lấy trong file `.env.local` (phần sau dấu `=`).
+3. `SUPABASE_URL` và `SUPABASE_PUBLISHABLE_KEY` đã có sẵn từ trước.
+
+**Xem kết quả:**
+1. Vào tab **Actions** trên GitHub → chọn **Kiểm thử tự động**.
+2. Dấu ✅ xanh = mọi test đạt. Dấu ❌ đỏ = có test hỏng.
+3. Bấm vào lần chạy → kéo xuống cuối → tải **bao-cao-kiem-thu** → giải nén → mở `index.html`. Test hỏng có kèm ảnh chụp màn hình và video.
+
+**Chạy lại bằng tay:** tab Actions → **Kiểm thử tự động** → nút **Run workflow**.
+
+## 5. Dữ liệu thử
+
+- Test tạo khách mới đều đặt tên bắt đầu bằng **`TEST-`** và số điện thoại bắt đầu bằng `0999`. Cuối mỗi lần chạy, bước dọn dẹp tự xóa hết, kể cả khi có test hỏng.
+- Test **không sửa, không xóa** 10 khách mẫu. Test khóa tài khoản Tuấn (D5) luôn mở khóa lại ngay sau đó.
+- Test import (J4) nhập 3 khách từ file ví dụ, rồi bước dọn dẹp xóa đi.
+- Khi đội đã dùng app thật với khách thật, nên tạo một dự án Supabase riêng cho việc test để không đụng dữ liệu thật.
+
+## 6. Những tình huống vẫn phải thử bằng tay
+
+| Mã | Vì sao chưa tự động được |
+|---|---|
+| A7 | So giao diện tổng thể với `design.md` cần mắt người (test chỉ kiểm tra màu chính) |
+| B10 | Nhận thư đặt lại mật khẩu thật cần một hộp thư thật |
+| D3, J1, J2, J7, J8, J9 | App chưa làm xong các chức năng này (test-plan.md mục 6) |
+| G6 | Người thật bấm dưới 30 giây trên điện thoại (test chỉ đo app có chậm không) |
+| H10 | Đổi ngày lúc nửa đêm giờ Việt Nam |
+| K5 | Điện thoại thật: Safari trên iPhone, Chrome trên Android |

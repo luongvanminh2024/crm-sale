@@ -1,0 +1,7 @@
+# Thư viện tải về khi cài (không đưa lên Git)
+node_modules/
+# Phiên đăng nhập tạm của các tài khoản thử (bí mật, không đưa lên Git)
+.phien/
+# Báo cáo và ảnh chụp sau mỗi lần chạy
+bao-cao/
+ket-qua-tam/
