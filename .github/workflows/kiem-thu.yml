@@ -10,6 +10,8 @@
 #      Bật "branch protection" để GitHub tự chặn nút Merge khi test hỏng (xem test/HUONG-DAN.md).
 #   4. Sau khi merge, file deploy.yml dựng lại app và cập nhật web thật trên Vercel.
 #
+# PR chỉ sửa tài liệu (file .md, thư mục doc/) thì bỏ qua mọi bước kiểm tra, báo xanh ngay.
+#
 # Cũng chạy được bằng tay: tab Actions > "Kiểm thử tự động" > nút "Run workflow".
 #
 # Cần 6 "Repository secrets" (Settings > Secrets and variables > Actions):
@@ -52,16 +54,45 @@ jobs:
     steps:
       - name: Lấy code của Pull Request về máy của GitHub
         uses: actions/checkout@v4
+        with:
+          # Lấy thêm 1 commit phía trước để biết PR đã sửa những file nào.
+          fetch-depth: 2
+
+      # ---------- PR chỉ sửa tài liệu thì bỏ qua các bước kiểm tra ----------
+      # Tài liệu = file .md ở bất kỳ đâu, hoặc mọi file trong thư mục doc/.
+      # Khi đó các bước sau đều bỏ qua và kiem-thu báo xanh ngay (khoảng 10 giây).
+      # Chỉ cần một file khác (code, cấu hình, test...) là chạy đủ mọi bước như thường.
+      - name: Xem PR sửa những file nào
+        id: loai
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "Chạy bằng tay: kiểm tra đầy đủ."
+            echo "chi_tai_lieu=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # HEAD là bản gộp thử của PR vào main; HEAD^1 là main. So hai bản để ra danh sách file đã sửa.
+          git diff --name-only HEAD^1 HEAD > danh-sach-file.txt
+          echo "Các file PR đã sửa:"; cat danh-sach-file.txt
+          if grep -qvE '(\.md$|^doc/)' danh-sach-file.txt; then
+            echo "Có sửa code hoặc cấu hình: kiểm tra đầy đủ."
+            echo "chi_tai_lieu=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::PR chỉ sửa tài liệu: bỏ qua soát code, unit test, dựng app và test trình duyệt."
+            echo "chi_tai_lieu=true" >> "$GITHUB_OUTPUT"
+          fi
 
       # ---------- Soát code (lint): nhanh, nên làm trước để hỏng thì biết ngay ----------
-      - uses: dtolnay/rust-toolchain@stable
+      - if: steps.loai.outputs.chi_tai_lieu != 'true'
+        uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
           components: rustfmt, clippy
 
-      - uses: Swatinem/rust-cache@v2
+      - if: steps.loai.outputs.chi_tai_lieu != 'true'
+        uses: Swatinem/rust-cache@v2
 
       - name: Soát code - trình bày đúng chuẩn (cargo fmt)
+        if: steps.loai.outputs.chi_tai_lieu != 'true'
         run: |
           if ! cargo fmt --check; then
             echo "::error::Code chưa trình bày đúng chuẩn. Trên máy chạy: cargo fmt  rồi đẩy lên lại."
@@ -69,14 +100,17 @@ jobs:
           fi
 
       - name: Soát code - tìm lỗi và chỗ viết chưa tốt (cargo clippy)
+        if: steps.loai.outputs.chi_tai_lieu != 'true'
         # -D warnings: mọi cảnh báo đều tính là lỗi, để code luôn sạch.
         run: cargo clippy --target wasm32-unknown-unknown --all-targets -- -D warnings
 
       - name: Unit test - kiểm tra từng hàm nhỏ (cargo test)
+        if: steps.loai.outputs.chi_tai_lieu != 'true'
         # Chạy các test ở cuối file code (phần "mod tests"). Vài giây, không cần mở app hay Supabase.
         run: cargo test
 
       - name: Kiểm tra đã khai báo đủ 6 secrets
+        if: steps.loai.outputs.chi_tai_lieu != 'true'
         run: |
           thieu=""
           for ten in SUPABASE_URL SUPABASE_PUBLISHABLE_KEY TEST_PASSWORD_ADMIN TEST_PASSWORD_LAN TEST_PASSWORD_HUNG TEST_PASSWORD_TUAN; do
@@ -89,6 +123,7 @@ jobs:
 
       # ---------- Dựng app (giống hệt deploy.yml) ----------
       - name: Cài công cụ Dioxus (dx)
+        if: steps.loai.outputs.chi_tai_lieu != 'true'
         run: |
           mkdir -p "$HOME/.local/bin"
           curl -sSfL "https://github.com/DioxusLabs/dioxus/releases/download/v${DX_VERSION}/dx-x86_64-unknown-linux-gnu.tar.gz" \
@@ -96,10 +131,12 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Dựng app từ code của Pull Request
+        if: steps.loai.outputs.chi_tai_lieu != 'true'
         run: dx bundle --platform web --release --out-dir dist
 
       # ---------- Mở app ngay trên máy của GitHub ----------
       - name: Cài Node.js
+        if: steps.loai.outputs.chi_tai_lieu != 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -107,6 +144,7 @@ jobs:
           cache-dependency-path: test/package-lock.json
 
       - name: Mở app tại http://localhost:8080
+        if: steps.loai.outputs.chi_tai_lieu != 'true'
         run: |
           # "serve -s": mọi địa chỉ như /khach-hang/5 đều trả về trang app (giống cài đặt trên Vercel).
           nohup npx --yes serve@14 -s dist/public -l 8080 > serve.log 2>&1 &
@@ -118,19 +156,22 @@ jobs:
 
       # ---------- Chạy test ----------
       - name: Cài thư viện test (Playwright)
+        if: steps.loai.outputs.chi_tai_lieu != 'true'
         working-directory: test
         run: npm ci
 
       - name: Cài trình duyệt Chrome cho test
+        if: steps.loai.outputs.chi_tai_lieu != 'true'
         working-directory: test
         run: npx playwright install --with-deps chromium
 
       - name: Chạy toàn bộ test
+        if: steps.loai.outputs.chi_tai_lieu != 'true'
         working-directory: test
         run: npx playwright test
 
       - name: Lưu báo cáo để tải về xem
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.loai.outputs.chi_tai_lieu != 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: bao-cao-kiem-thu
