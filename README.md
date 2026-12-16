@@ -155,7 +155,7 @@ Phần này dành cho lúc đã quên hết ngữ cảnh. Làm lần lượt t�
 |---|---|---|---|---|
 | `SUPABASE_URL` | Địa chỉ project Supabase | Supabase → **Project Settings** → **Data API** (hoặc nút **Connect**) | ✅ | ✅ |
 | `SUPABASE_PUBLISHABLE_KEY` | Khóa công khai, bắt đầu bằng `sb_publishable_` | Supabase → **Project Settings** → **API Keys** | ✅ | ✅ |
-| `SUPABASE_SECRET_KEY` | Khóa quản trị, bắt đầu bằng `sb_secret_` | Supabase → **Project Settings** → **API Keys** | ✅ | ❌ **không bao giờ** |
+| `SUPABASE_SECRET_KEY` | Khóa quản trị, bắt đầu bằng `sb_` rồi tới chữ `secret` | Supabase → **Project Settings** → **API Keys** | ✅ | ❌ **không bao giờ** |
 | `DATABASE_URL` | Đường kết nối thẳng vào database | Supabase → nút **Connect** (chọn **Session pooler**), thay `[YOUR-PASSWORD]` bằng mật khẩu database | ✅ | ❌ **không bao giờ** |
 | `TEST_PASSWORD_ADMIN`, `TEST_PASSWORD_LAN`, `TEST_PASSWORD_HUNG`, `TEST_PASSWORD_TUAN` | Mật khẩu 4 tài khoản thử | Script ở Bước 4 tự tạo và tự ghi vào `.env.local` | ✅ | ✅ (để bộ test chạy trên GitHub) |
 
